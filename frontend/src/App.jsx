@@ -5,8 +5,8 @@ import PublicOnlyRoute from './components/routing/PublicOnlyRoute'
 import AppLayout from './layouts/AppLayout'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
+import DashboardPage from './pages/DashboardPage'
 import {
-  DashboardPage,
   MyTasksPage,
   ProjectDetailsPage,
   ProjectsPage,

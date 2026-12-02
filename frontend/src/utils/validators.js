@@ -61,6 +61,38 @@ export function validateRegistration({ name, email, password, confirmPassword })
   ])
 }
 
+// --- projects (app/schemas/project.py) and tasks (app/schemas/task.py) ---
+
+export const PROJECT_NAME_MAX = 100
+export const PROJECT_DESCRIPTION_MAX = 2000
+export const TASK_TITLE_MAX = 200
+export const TASK_DESCRIPTION_MAX = 5000
+
+function validateRequiredText(value, label, max) {
+  const trimmed = (value ?? '').trim()
+  if (!trimmed) return `${label} is required`
+  if (codePointLength(trimmed) > max) return `${label} must be at most ${max} characters`
+  return ''
+}
+
+function validateOptionalText(value, label, max) {
+  return codePointLength((value ?? '').trim()) > max ? `${label} must be at most ${max} characters` : ''
+}
+
+export function validateProject({ name, description }) {
+  return collect([
+    ['name', validateRequiredText(name, 'Name', PROJECT_NAME_MAX)],
+    ['description', validateOptionalText(description, 'Description', PROJECT_DESCRIPTION_MAX)],
+  ])
+}
+
+export function validateTask({ title, description }) {
+  return collect([
+    ['title', validateRequiredText(title, 'Title', TASK_TITLE_MAX)],
+    ['description', validateOptionalText(description, 'Description', TASK_DESCRIPTION_MAX)],
+  ])
+}
+
 /** Login only checks presence/format; the server decides whether credentials are right. */
 export function validateLogin({ email, password }) {
   return collect([
