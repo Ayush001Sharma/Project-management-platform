@@ -29,7 +29,7 @@ from app.authorization.registry import get_policy
 from app.models import User
 
 # Importing the policy modules registers their policies.
-from app.authorization import project_policies  # noqa: F401, E402  isort: skip
+from app.authorization import project_policies, task_policies  # noqa: F401, E402  isort: skip
 
 logger = logging.getLogger("app.authorization")
 
