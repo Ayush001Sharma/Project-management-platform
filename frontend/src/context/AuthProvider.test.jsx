@@ -28,9 +28,10 @@ vi.mock('../services/projectService', () => ({
     }),
   ),
 }))
-vi.mock('../services/taskService', () => ({
-  listProjectTasks: vi.fn(() => Promise.resolve({ items: [], page: 1, limit: 10, total: 0, total_pages: 0 })),
-}))
+vi.mock('../services/taskService', () => {
+  const emptyPage = () => Promise.resolve({ items: [], page: 1, limit: 10, total: 0, total_pages: 0 })
+  return { listProjectTasks: vi.fn(emptyPage), listTasks: vi.fn(emptyPage) }
+})
 
 const ADA = { id: 'u1', name: 'Ada Lovelace', email: 'ada@example.com', created_at: '2026-12-01T10:00:00Z' }
 

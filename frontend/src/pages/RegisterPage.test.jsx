@@ -27,9 +27,10 @@ vi.mock('../services/projectService', () => ({
     }),
   ),
 }))
-vi.mock('../services/taskService', () => ({
-  listProjectTasks: vi.fn(() => Promise.resolve({ items: [], page: 1, limit: 10, total: 0, total_pages: 0 })),
-}))
+vi.mock('../services/taskService', () => {
+  const emptyPage = () => Promise.resolve({ items: [], page: 1, limit: 10, total: 0, total_pages: 0 })
+  return { listProjectTasks: vi.fn(emptyPage), listTasks: vi.fn(emptyPage) }
+})
 
 async function fill(user, { name = 'Ada', email = 'Ada@Example.com', password = 'secret123', confirm = 'secret123' } = {}) {
   if (name) await user.type(screen.getByLabelText(/^name/i), name)
