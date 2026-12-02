@@ -1,19 +1,34 @@
+from functools import lru_cache
+
+from pydantic import Field, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    """Application settings, read from environment variables (and a local .env file)."""
 
-    app_name: str = "Project Management Platform"
-    database_url: str = "postgresql+psycopg2://pmp_user:pmp_password@localhost:5432/pmp_db"
-    secret_key: str = "change-me"
-    jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 30
-    cors_origins: str = "http://localhost:5173"
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=True)
 
+    APP_NAME: str = "Project Management Platform"
+    ENVIRONMENT: str = "development"
+
+    DATABASE_URL: str = Field(
+        default="postgresql+psycopg2://pmp_user:pmp_password@localhost:5432/pmp_db"
+    )
+
+    SECRET_KEY: str = "change-me-to-a-long-random-string"
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+
+    # Comma-separated list of allowed origins, parsed by CORS_ORIGINS_LIST.
+    CORS_ALLOWED_ORIGINS: str = "http://localhost:5173"
+
+    @computed_field  # type: ignore[prop-decorator]
     @property
-    def cors_origin_list(self) -> list[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+    def CORS_ORIGINS_LIST(self) -> list[str]:
+        return [o.strip() for o in self.CORS_ALLOWED_ORIGINS.split(",") if o.strip()]
 
 
-settings = Settings()
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
