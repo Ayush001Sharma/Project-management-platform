@@ -71,7 +71,7 @@ def create_project(db: Session, user: User, data: ProjectCreate) -> ProjectRespo
     return ProjectResponse.model_validate(project)
 
 
-def list_projects(db: Session, user: User) -> list[ProjectListItem]:
+def list_projects(db: Session, user: User, limit: int | None = None) -> list[ProjectListItem]:
     """Projects the user is a member of, newest first, with counts in a single query."""
     member_counts = membership_store.member_counts_subquery()
     task_counts = (
@@ -90,6 +90,8 @@ def list_projects(db: Session, user: User) -> list[ProjectListItem]:
         .where(Project.id.in_(accessible_project_ids_query(user)))
         .order_by(Project.created_at.desc(), Project.id)
     )
+    if limit is not None:
+        stmt = stmt.limit(limit)
     return [
         ProjectListItem(
             id=project.id,
