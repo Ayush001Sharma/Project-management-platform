@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
+    # bcrypt cost factor (work factor = 2**rounds). Lower only for tests.
+    BCRYPT_ROUNDS: int = Field(default=12, ge=4, le=15)
+
     # Comma-separated list of allowed origins, parsed by CORS_ORIGINS_LIST.
     CORS_ALLOWED_ORIGINS: str = "http://localhost:5173"
 
