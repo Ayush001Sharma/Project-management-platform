@@ -28,6 +28,9 @@ from app.authorization.decision import Decision, DecisionKind
 from app.authorization.registry import get_policy
 from app.models import User
 
+# Importing the policy modules registers their policies.
+from app.authorization import project_policies  # noqa: F401, E402  isort: skip
+
 logger = logging.getLogger("app.authorization")
 
 # Which 422 exception to raise for a business-rule denial, per action.
