@@ -11,6 +11,8 @@ class Settings(BaseSettings):
 
     APP_NAME: str = "Project Management Platform"
     ENVIRONMENT: str = "development"
+    # Optional override (DEBUG, INFO, ...). Defaults to DEBUG in development, INFO otherwise.
+    LOG_LEVEL: str | None = None
 
     DATABASE_URL: str = Field(
         default="postgresql+psycopg2://pmp_user:pmp_password@localhost:5432/pmp_db"

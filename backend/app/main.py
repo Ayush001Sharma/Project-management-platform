@@ -2,11 +2,16 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
+from app.core.exceptions import register_exception_handlers
+from app.core.logging import RequestLoggingMiddleware, setup_logging
+from app.schemas.common import ApiResponse, success_response
 
 settings = get_settings()
+setup_logging(settings)
 
 app = FastAPI(title=settings.APP_NAME, docs_url="/docs", redoc_url="/redoc")
 
+app.add_middleware(RequestLoggingMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS_LIST,
@@ -15,7 +20,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+register_exception_handlers(app)
 
-@app.get("/health", tags=["health"])
-def health() -> dict:
-    return {"success": True, "message": "OK", "data": {"status": "healthy"}}
+
+@app.get("/health", tags=["Health"], response_model=ApiResponse[dict])
+def health() -> ApiResponse[dict]:
+    return success_response({"status": "healthy"}, "OK")
