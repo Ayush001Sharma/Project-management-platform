@@ -16,8 +16,7 @@ import * as projectService from '../services/projectService'
 import { formatDate } from '../utils/dates'
 import { getApiError } from '../utils/errors'
 import { isProjectOwner } from '../utils/permissions'
-
-const STATUSES = ['Todo', 'In Progress', 'Completed']
+import { TASK_STATUSES } from '../utils/taskOptions'
 
 function ProjectSummary({ project }) {
   const { total, by_status: byStatus } = project.task_summary
@@ -44,7 +43,7 @@ function ProjectSummary({ project }) {
         </div>
       </dl>
       <ul className="mt-4 flex flex-wrap gap-2" aria-label="Tasks by status">
-        {STATUSES.map((status) => (
+        {TASK_STATUSES.map((status) => (
           <li key={status} className="flex items-center gap-1.5 text-sm text-gray-700">
             <StatusBadge status={status} />
             <span>{byStatus[status] ?? 0}</span>

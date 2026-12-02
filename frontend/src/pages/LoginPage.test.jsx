@@ -12,6 +12,25 @@ vi.mock('../services/authService', () => ({
   logout: vi.fn(),
   me: vi.fn(),
 }))
+// Pages reached after login load data; keep the tests offline.
+vi.mock('../services/dashboardService', () => ({ getStats: vi.fn(() => new Promise(() => {})) }))
+vi.mock('../services/projectService', () => ({
+  getProject: vi.fn((id) =>
+    Promise.resolve({
+      id,
+      name: `Project ${id}`,
+      description: null,
+      owner: { id: 'u1', name: 'Ada Lovelace' },
+      created_at: '2026-12-01T10:00:00Z',
+      updated_at: '2026-12-01T10:00:00Z',
+      members: [],
+      task_summary: { total: 0, by_status: { Todo: 0, 'In Progress': 0, Completed: 0 } },
+    }),
+  ),
+}))
+vi.mock('../services/taskService', () => ({
+  listProjectTasks: vi.fn(() => Promise.resolve({ items: [], page: 1, limit: 10, total: 0, total_pages: 0 })),
+}))
 
 const ADA = { id: 'u1', name: 'Ada Lovelace', email: 'ada@example.com', created_at: '2026-12-01T10:00:00Z' }
 
@@ -66,7 +85,7 @@ describe('LoginPage', () => {
     // ProtectedRoute bounced us to the login page...
     await fillAndSubmit(user)
     // ...and logging in brings us back.
-    expect(await screen.findByText('Project abc-123')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Project abc-123' })).toBeInTheDocument()
   })
 
   it('shows the backend error message when credentials are wrong', async () => {
