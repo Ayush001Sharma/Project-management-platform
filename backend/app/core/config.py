@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     BCRYPT_ROUNDS: int = Field(default=12, ge=4, le=15)
 
     # Comma-separated list of allowed origins, parsed by CORS_ORIGINS_LIST.
-    CORS_ALLOWED_ORIGINS: str = "http://localhost:5173"
+    CORS_ALLOWED_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     @computed_field  # type: ignore[prop-decorator]
     @property
