@@ -114,7 +114,8 @@ def make_project(db: Session):
 @pytest.fixture()
 def make_task(db: Session):
     def _make(project: Project, creator: User, **kwargs) -> Task:
-        task = Task(project_id=project.id, created_by=creator.id, title="A task", **kwargs)
+        kwargs.setdefault("title", "A task")
+        task = Task(project_id=project.id, created_by=creator.id, **kwargs)
         db.add(task)
         db.commit()
         return task
