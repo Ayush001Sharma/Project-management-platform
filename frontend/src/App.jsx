@@ -1,7 +1,44 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+
+import ProtectedRoute from './components/routing/ProtectedRoute'
+import PublicOnlyRoute from './components/routing/PublicOnlyRoute'
+import AppLayout from './layouts/AppLayout'
+import LoginPage from './pages/LoginPage'
+import NotFoundPage from './pages/NotFoundPage'
+import {
+  DashboardPage,
+  MyTasksPage,
+  ProjectDetailsPage,
+  ProjectsPage,
+  TaskDetailsPage,
+} from './pages/placeholders'
+import RegisterPage from './pages/RegisterPage'
+
+/*
+ * Route protection here is UX only (redirecting signed-out users to /login).
+ * Every API request is authenticated and authorized by the backend.
+ */
 export default function App() {
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-50">
-      <h1 className="text-2xl font-semibold text-gray-800">Project Management Platform</h1>
-    </main>
+    <Routes>
+      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
+      <Route element={<PublicOnlyRoute />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+      </Route>
+
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/projects" element={<ProjectsPage />} />
+          <Route path="/projects/:projectId" element={<ProjectDetailsPage />} />
+          <Route path="/tasks" element={<MyTasksPage />} />
+          <Route path="/tasks/:taskId" element={<TaskDetailsPage />} />
+        </Route>
+      </Route>
+
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
   )
 }
