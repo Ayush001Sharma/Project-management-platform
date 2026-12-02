@@ -101,7 +101,7 @@ export default function ProjectDetailsPage() {
 
   return (
     <>
-      <Link to="/projects" className="mb-3 inline-flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900">
+      <Link to="/projects" className="mb-3 inline-flex min-h-10 items-center gap-1 text-sm text-gray-600 hover:text-gray-900">
         <ChevronLeftIcon className="h-4 w-4" />
         Projects
       </Link>

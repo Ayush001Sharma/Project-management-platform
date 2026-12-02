@@ -3,7 +3,7 @@ import { useId, useState } from 'react'
 import { EyeIcon, EyeOffIcon } from './icons'
 
 const controlBase =
-  'block w-full rounded-md border bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 ' +
+  'block min-h-10 w-full rounded-md border bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-500 ' +
   'focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ' +
   'disabled:bg-gray-100 disabled:text-gray-500'
 

@@ -8,7 +8,7 @@ import { AlertIcon } from './ui/icons'
  * @param {string} status task status
  */
 export default function DueDate({ value, status }) {
-  if (!value) return <span className="text-gray-400">No due date</span>
+  if (!value) return <span className="text-gray-500">No due date</span>
   const overdue = isOverdue(value, status)
   return (
     <time dateTime={value} title={formatDateTime(value)} className={overdue ? 'inline-flex items-center gap-1 font-medium text-red-700' : ''}>

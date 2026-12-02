@@ -25,11 +25,6 @@ export async function deleteProject(projectId) {
   await api.delete(`/projects/${projectId}`)
 }
 
-/** GET /projects/:id/members -> Member[] ({id, name, email, joined_at, is_owner}). */
-export async function listMembers(projectId, { signal } = {}) {
-  return unwrap(await api.get(`/projects/${projectId}/members`, { signal }))
-}
-
 /** POST /projects/:id/members with exactly one of {email} or {user_id} -> Member. */
 export async function addMember(projectId, { email, userId }) {
   const body = email ? { email } : { user_id: userId }

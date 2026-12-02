@@ -8,8 +8,9 @@ const VARIANTS = {
 }
 
 const SIZES = {
-  sm: 'px-3 py-1.5 text-sm',
-  md: 'px-4 py-2 text-sm',
+  // min-h-10 keeps every button at least 40px tall (comfortable tap target).
+  sm: 'min-h-10 px-3 py-1.5 text-sm',
+  md: 'min-h-10 px-4 py-2 text-sm',
 }
 
 export const focusRing =

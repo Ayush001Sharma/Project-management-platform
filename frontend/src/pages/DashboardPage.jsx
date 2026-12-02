@@ -12,7 +12,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import * as dashboardService from '../services/dashboardService'
 import { formatDate } from '../utils/dates'
 
-const linkButton = `inline-flex rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 ${focusRing}`
+const linkButton = `inline-flex min-h-10 items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 ${focusRing}`
 
 export default function DashboardPage() {
   useDocumentTitle('Dashboard')

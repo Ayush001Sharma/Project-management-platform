@@ -23,7 +23,7 @@ function ProjectCard({ project }) {
       >
         <h2 className="truncate text-base font-semibold text-gray-900">{project.name}</h2>
         <p className="mt-1 line-clamp-2 min-h-[2.5rem] text-sm text-gray-600">
-          {project.description || <span className="text-gray-400">No description</span>}
+          {project.description || <span className="text-gray-500">No description</span>}
         </p>
         <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-gray-600">
           <div className="col-span-2 truncate">

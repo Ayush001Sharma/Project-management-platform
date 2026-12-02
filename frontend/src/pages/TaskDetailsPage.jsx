@@ -70,7 +70,14 @@ export default function TaskDetailsPage() {
   if (taskResource.loading && !task) return <PageLoader label="Loading task…" />
   const loadError = taskResource.error
   if (loadError && (loadError.status === 404 || loadError.status === 403)) {
-    return <NoAccessState what="Task" backTo="/tasks" backLabel="Back to My Tasks" />
+    return (
+      <NoAccessState
+        what="Task"
+        message="It may have been deleted, or you are not a member of its project."
+        backTo="/tasks"
+        backLabel="Back to My Tasks"
+      />
+    )
   }
   if (loadError && !task) {
     return (

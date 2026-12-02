@@ -29,7 +29,7 @@ function SidebarNav({ onNavigate }) {
           onClick={onNavigate}
           className={({ isActive }) =>
             [
-              'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+              'flex min-h-10 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
               focusRing,
               isActive ? 'bg-indigo-50 text-indigo-700' : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900',
             ].join(' ')
@@ -109,7 +109,7 @@ function UserMenu({ user, onLogout }) {
               setOpen(false)
               onLogout()
             }}
-            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 focus-visible:bg-gray-100 focus-visible:outline-none"
+            className="flex min-h-10 w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 focus-visible:bg-gray-100 focus-visible:outline-none"
           >
             <LogoutIcon className="h-4 w-4" />
             Log out
@@ -155,7 +155,7 @@ export default function AppLayout() {
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className={`rounded-md p-2 text-gray-600 hover:bg-gray-100 lg:hidden ${focusRing}`}
+            className={`rounded-md p-2.5 text-gray-600 hover:bg-gray-100 lg:hidden ${focusRing}`}
             aria-label="Open navigation"
             aria-expanded={drawerOpen}
             aria-controls="mobile-navigation"
@@ -194,7 +194,7 @@ export default function AppLayout() {
                 ref={closeButtonRef}
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className={`rounded-md p-2 text-gray-600 hover:bg-gray-100 ${focusRing}`}
+                className={`rounded-md p-2.5 text-gray-600 hover:bg-gray-100 ${focusRing}`}
                 aria-label="Close navigation"
               >
                 <CloseIcon />

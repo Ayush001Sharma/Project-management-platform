@@ -4,7 +4,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from './icons'
 // No display utility here: prev/next add `inline-flex`, page numbers add
 // `hidden sm:inline-flex`. Mixing `inline-flex` with `hidden` lets one override the other.
 const buttonClass =
-  'h-9 min-w-9 items-center justify-center rounded-md border px-2 text-sm ' +
+  'h-10 min-w-10 items-center justify-center rounded-md border px-2 text-sm ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50'
 
 /**

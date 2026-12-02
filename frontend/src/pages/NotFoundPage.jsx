@@ -12,7 +12,7 @@ export default function NotFoundPage() {
       <p className="mt-2 max-w-sm text-sm text-gray-600">The page you are looking for doesn&apos;t exist or has moved.</p>
       <Link
         to="/dashboard"
-        className={`mt-6 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 ${focusRing}`}
+        className={`mt-6 inline-flex min-h-10 items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 ${focusRing}`}
       >
         Go to the dashboard
       </Link>
