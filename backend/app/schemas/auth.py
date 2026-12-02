@@ -1,9 +1,10 @@
 import re
 from typing import Annotated
 
-from pydantic import BaseModel, EmailStr, Field, StringConstraints, field_validator
+from pydantic import EmailStr, Field, StringConstraints, field_validator
 
 from app.core.security import BCRYPT_MAX_PASSWORD_BYTES, password_too_long
+from app.schemas.base import APIModel
 from app.schemas.user import UserResponse
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -13,7 +14,7 @@ def _lowercase_email(value: str) -> str:
     return value.strip().lower()
 
 
-class RegisterRequest(BaseModel):
+class RegisterRequest(APIModel):
     name: Name
     email: EmailStr
     password: str = Field(min_length=8)
@@ -33,7 +34,7 @@ class RegisterRequest(BaseModel):
         return value
 
 
-class LoginRequest(BaseModel):
+class LoginRequest(APIModel):
     email: EmailStr
     # Bounded only to avoid huge payloads; over-long passwords simply fail verification.
     password: str = Field(min_length=1, max_length=256)
@@ -44,7 +45,7 @@ class LoginRequest(BaseModel):
         return _lowercase_email(value)
 
 
-class LoginResponse(BaseModel):
+class LoginResponse(APIModel):
     access_token: str
     token_type: str = "bearer"
     user: UserResponse

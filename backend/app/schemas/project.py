@@ -2,12 +2,14 @@ import uuid
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator, model_validator
+from pydantic import ConfigDict, EmailStr, Field, StringConstraints, field_validator, model_validator
+
+from app.schemas.base import APIModel
 
 ProjectName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 
-class ProjectWrite(BaseModel):
+class ProjectWrite(APIModel):
     name: ProjectName
     description: str | None = Field(default=None, max_length=2000)
 
@@ -28,14 +30,14 @@ class ProjectUpdate(ProjectWrite):
     """Full replacement (PUT): an omitted description clears it."""
 
 
-class UserSummary(BaseModel):
+class UserSummary(APIModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
     name: str
 
 
-class MemberResponse(BaseModel):
+class MemberResponse(APIModel):
     id: uuid.UUID  # the member's user id
     name: str
     email: str
@@ -43,12 +45,12 @@ class MemberResponse(BaseModel):
     is_owner: bool
 
 
-class TaskSummary(BaseModel):
+class TaskSummary(APIModel):
     total: int
     by_status: dict[str, int]
 
 
-class ProjectResponse(BaseModel):
+class ProjectResponse(APIModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
@@ -69,7 +71,7 @@ class ProjectDetail(ProjectResponse):
     task_summary: TaskSummary
 
 
-class AddMemberRequest(BaseModel):
+class AddMemberRequest(APIModel):
     """Identify the user to add by exactly one of email or user_id."""
 
     email: EmailStr | None = None
