@@ -31,7 +31,8 @@ individually testable. There are no global roles in this system.
 | `registry.py` | The policy table and the `@policy(action, resource=..., rule=...)` decorator. |
 | `project_policies.py` | Policies whose resource is a `Project`. |
 | `task_policies.py` | Policies about tasks (`task:create` acts on a `Project`, the rest on a `Task`). |
-| `helpers.py` | `is_project_member`, `is_project_owner`, `accessible_project_ids_query`. Only used inside this package. |
+| `helpers.py` | `is_project_member`, `is_project_owner` (used only inside this package), plus the scoping helpers services use: `accessible_project_ids_query` and `tasks_assigned_to` (a data filter for "My Tasks"; it lives here because assignee comparisons are reserved for this package). |
+| `validators.py` | `ensure_assignee_is_member`: a validation rule, not a permission. Raises **422** "Assignee must be a member of the project". |
 | `membership_store.py` | Membership *persistence* (add, list, remove members; member counts). It makes no permission decisions: callers run `authorize()` first and own the transaction. It lives here so every membership query and owner comparison stays in this package. |
 | `authorization_errors.py` | `AuthorizationDenied` (403), `PolicyRuleViolation` / `TaskCompletionNotAllowed` (422). |
 | `policy_engine.py` | `authorize()` (enforces) and `evaluate()` (returns a `Decision` without raising). |
@@ -132,7 +133,10 @@ task's data does not yet satisfy a business rule.
   assignee while completing. Blank means empty after trimming whitespace.
 - **`task:complete` does not check who is acting.** It is a pure business rule. A
   request that completes a task must authorize `task:update` (who) **and**
-  `task:complete` (whether the task qualifies).
+  `task:complete` (whether the task qualifies). The task service runs `task:complete`
+  whenever the *resulting* status is Completed, including edits to a task that is
+  already Completed, so an edit can never leave a Completed task without an assignee,
+  title or description.
 - **Scoping lists.** `accessible_project_ids_query(user)` returns a `SELECT` of the
   project ids the user is a member of. List, search and dashboard queries filter with it
   (`Task.project_id.in_(...)`), so visibility rules stay centralized too.
