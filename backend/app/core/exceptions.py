@@ -62,6 +62,13 @@ class ConflictError(AppException):
         super().__init__(409, message, errors)
 
 
+class UnprocessableEntityError(AppException):
+    """422 for business-rule failures (input is well-formed but not acceptable)."""
+
+    def __init__(self, message: str = "Unprocessable entity", errors: Any | None = None) -> None:
+        super().__init__(422, message, errors)
+
+
 def error_response(
     status_code: int,
     message: str,
