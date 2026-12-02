@@ -1,8 +1,10 @@
 import { pageItems } from '../../utils/pagination'
 import { ChevronLeftIcon, ChevronRightIcon } from './icons'
 
+// No display utility here: prev/next add `inline-flex`, page numbers add
+// `hidden sm:inline-flex`. Mixing `inline-flex` with `hidden` lets one override the other.
 const buttonClass =
-  'inline-flex h-9 min-w-9 items-center justify-center rounded-md border px-2 text-sm ' +
+  'h-9 min-w-9 items-center justify-center rounded-md border px-2 text-sm ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50'
 
 /**
@@ -30,7 +32,7 @@ export default function Pagination({ page, totalPages, total, limit, onPageChang
       <div className="flex items-center gap-1">
         <button
           type="button"
-          className={`${buttonClass} border-gray-300 bg-white text-gray-700 hover:bg-gray-50`}
+          className={`${buttonClass} inline-flex border-gray-300 bg-white text-gray-700 hover:bg-gray-50`}
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
           aria-label="Previous page"
@@ -64,7 +66,7 @@ export default function Pagination({ page, totalPages, total, limit, onPageChang
         </span>
         <button
           type="button"
-          className={`${buttonClass} border-gray-300 bg-white text-gray-700 hover:bg-gray-50`}
+          className={`${buttonClass} inline-flex border-gray-300 bg-white text-gray-700 hover:bg-gray-50`}
           onClick={() => onPageChange(page + 1)}
           disabled={page >= totalPages}
           aria-label="Next page"
