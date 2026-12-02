@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet } from 'react-router-dom'
 
 import { focusRing } from '../components/ui/Button'
 import {
@@ -12,7 +12,6 @@ import {
   MenuIcon,
 } from '../components/ui/icons'
 import { useAuth } from '../hooks/useAuth'
-import { SIGNED_OUT } from '../utils/messages'
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: HomeIcon },
@@ -124,7 +123,6 @@ function UserMenu({ user, onLogout }) {
 /** Signed-in shell: top navbar, sidebar (a slide-over drawer below lg), main content. */
 export default function AppLayout() {
   const { user, logout } = useAuth()
-  const navigate = useNavigate()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const closeButtonRef = useRef(null)
 
@@ -138,9 +136,9 @@ export default function AppLayout() {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [drawerOpen])
 
-  async function handleLogout() {
-    await logout()
-    navigate('/login', { replace: true, state: SIGNED_OUT })
+  // After logout, ProtectedRoute redirects to /login with the "signed out" notice.
+  function handleLogout() {
+    logout()
   }
 
   return (

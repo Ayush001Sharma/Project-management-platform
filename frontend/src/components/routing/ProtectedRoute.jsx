@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 
+import { loginRedirectState } from '../../context/sessionEnd'
 import { useAuth } from '../../hooks/useAuth'
 import { PageLoader } from '../ui/Spinner'
 
@@ -11,10 +12,12 @@ import { PageLoader } from '../ui/Spinner'
  * hiding a route here protects nothing by itself.
  */
 export default function ProtectedRoute() {
-  const { isAuthenticated, loading } = useAuth()
+  const { isAuthenticated, loading, sessionEnd } = useAuth()
   const location = useLocation()
 
   if (loading) return <PageLoader label="Checking your session…" />
-  if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location }} />
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={loginRedirectState(sessionEnd, location)} />
+  }
   return <Outlet />
 }

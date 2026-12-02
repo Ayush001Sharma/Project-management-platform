@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { setUnauthorizedHandler } from '../services/api'
 import * as authService from '../services/authService'
-import { SESSION_EXPIRED } from '../utils/messages'
 import { tokenStorage } from '../utils/tokenStorage'
 import { AuthContext } from './authContextObject'
+import { SESSION_END } from './sessionEnd'
 
 /**
  * Holds the signed-in user and the access token.
@@ -14,19 +13,22 @@ import { AuthContext } from './authContextObject'
  * trade-off versus an HttpOnly cookie). On start-up an existing token is checked
  * with GET /auth/me and discarded if it is no longer valid.
  *
- * Must be rendered inside the router: an expired session navigates to /login.
+ * It never navigates itself. It records why a session ended (`sessionEnd`) and
+ * ProtectedRoute performs the single redirect to /login with the right message.
+ * React Router applies navigations as transitions, so an extra imperative
+ * navigate() here would race the route guard's redirect and lose the message.
  */
 export function AuthProvider({ children }) {
-  const navigate = useNavigate()
-  const location = useLocation()
   const [token, setToken] = useState(() => tokenStorage.get())
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(() => Boolean(tokenStorage.get()))
+  const [sessionEnd, setSessionEnd] = useState(null)
 
-  const clearSession = useCallback(() => {
+  const clearSession = useCallback((reason) => {
     tokenStorage.clear()
     setToken(null)
     setUser(null)
+    setSessionEnd(reason)
   }, [])
 
   // Initial session check.
@@ -39,7 +41,7 @@ export function AuthProvider({ children }) {
         if (!cancelled) setUser(currentUser)
       })
       .catch(() => {
-        if (!cancelled) clearSession()
+        if (!cancelled) clearSession(SESSION_END.EXPIRED)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -49,21 +51,15 @@ export function AuthProvider({ children }) {
     }
   }, [clearSession])
 
-  // Expired/invalid session on any authenticated request -> back to /login,
-  // remembering where the user was. Uses router navigation, not a page reload.
-  const locationRef = useRef(location)
-  useEffect(() => {
-    locationRef.current = location
-  }, [location])
-
+  // A 401 on any authenticated request ends the session; ProtectedRoute then
+  // redirects to /login with the "session expired" message and the current location.
   useEffect(
     () =>
       setUnauthorizedHandler(() => {
-        clearSession()
+        clearSession(SESSION_END.EXPIRED)
         setLoading(false)
-        navigate('/login', { replace: true, state: { ...SESSION_EXPIRED, from: locationRef.current } })
       }),
-    [navigate, clearSession],
+    [clearSession],
   )
 
   const login = useCallback(async ({ email, password }) => {
@@ -71,6 +67,7 @@ export function AuthProvider({ children }) {
     tokenStorage.set(data.access_token)
     setToken(data.access_token)
     setUser(data.user)
+    setSessionEnd(null)
     return data.user
   }, [])
 
@@ -83,7 +80,7 @@ export function AuthProvider({ children }) {
     } catch {
       // The token may already be expired; logging out locally is what matters.
     } finally {
-      clearSession()
+      clearSession(SESSION_END.SIGNED_OUT)
     }
   }, [clearSession])
 
@@ -93,11 +90,12 @@ export function AuthProvider({ children }) {
       token,
       isAuthenticated: Boolean(user && token),
       loading,
+      sessionEnd,
       login,
       register,
       logout,
     }),
-    [user, token, loading, login, register, logout],
+    [user, token, loading, sessionEnd, login, register, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
