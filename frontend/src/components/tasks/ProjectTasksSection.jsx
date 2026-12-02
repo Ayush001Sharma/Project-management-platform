@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { Button, Card, EmptyState, ErrorState, Pagination, Spinner } from '../ui'
@@ -61,10 +61,16 @@ export default function ProjectTasksSection({ project, refreshKey, onTaskCreated
     if (urlSearch !== searchInput.trim()) setSearchInput(urlSearch)
   }
 
+  // Push the debounced text to the URL. This must run only when the debounced text
+  // changes (not when the URL does, or Back would be undone), so it reads the
+  // current URL value and updater through a ref.
+  const latest = useRef({ urlSearch, updateParams })
+  useEffect(() => {
+    latest.current = { urlSearch, updateParams }
+  })
   useEffect(() => {
     const term = debouncedSearch.trim()
-    if (term !== urlSearch) updateParams({ search: term }, { replace: true })
-    // Only react to the debounced text; urlSearch changes are handled above.
+    if (term !== latest.current.urlSearch) latest.current.updateParams({ search: term }, { replace: true })
   }, [debouncedSearch])
 
   const { data, error, loading, reload } = useApiResource(
