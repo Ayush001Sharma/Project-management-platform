@@ -1,7 +1,9 @@
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core.config import get_settings
+from app.core.config import DEV_SECRET_KEY, get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import RequestLoggingMiddleware, setup_logging
 from app.routers import auth, dashboard, project_members, project_tasks, projects, tasks
@@ -9,6 +11,11 @@ from app.schemas.common import ApiResponse, success_response
 
 settings = get_settings()
 setup_logging(settings)
+
+if settings.SECRET_KEY == DEV_SECRET_KEY:
+    logging.getLogger("app").warning(
+        "Using the development-only SECRET_KEY. Fine for local use; set a real one for production."
+    )
 
 app = FastAPI(title=settings.APP_NAME, docs_url="/docs", redoc_url="/redoc")
 
