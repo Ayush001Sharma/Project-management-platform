@@ -5,17 +5,24 @@ via PRAGMA). The schema is created from the model metadata *for tests only*;
 the application itself never calls create_all (Alembic owns the schema).
 """
 
+import os
 from collections.abc import Generator
 
-import pytest
-from sqlalchemy import create_engine, event
-from sqlalchemy.engine import Engine
-from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy.pool import StaticPool
+# Cheap bcrypt cost for tests. Must be set before the settings are first read.
+os.environ.setdefault("BCRYPT_ROUNDS", "4")
 
-from app import models  # noqa: F401  (registers all tables on Base.metadata)
-from app.database.base import Base
-from app.models import Project, ProjectMember, Task, User
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import create_engine, event  # noqa: E402
+from sqlalchemy.engine import Engine  # noqa: E402
+from sqlalchemy.orm import Session, sessionmaker  # noqa: E402
+from sqlalchemy.pool import StaticPool  # noqa: E402
+
+from app import models  # noqa: E402, F401  (registers all tables on Base.metadata)
+from app.database.base import Base  # noqa: E402
+from app.database.connection import get_db  # noqa: E402
+from app.main import app  # noqa: E402
+from app.models import Project, ProjectMember, Task, User  # noqa: E402
 
 
 @pytest.fixture()
@@ -39,12 +46,38 @@ def engine() -> Generator[Engine, None, None]:
 
 
 @pytest.fixture()
-def db(engine: Engine) -> Generator[Session, None, None]:
-    session = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)()
+def session_factory(engine: Engine) -> sessionmaker:
+    return sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+
+@pytest.fixture()
+def db(session_factory: sessionmaker) -> Generator[Session, None, None]:
+    session = session_factory()
     try:
         yield session
     finally:
         session.close()
+
+
+@pytest.fixture()
+def client(session_factory: sessionmaker) -> Generator[TestClient, None, None]:
+    """TestClient wired to the isolated test database (a fresh session per request).
+
+    raise_server_exceptions=False so unhandled errors return the 500 envelope,
+    exactly as a real client would see them.
+    """
+
+    def override_get_db() -> Generator[Session, None, None]:
+        session = session_factory()
+        try:
+            yield session
+        finally:
+            session.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    with TestClient(app, raise_server_exceptions=False) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
 
 
 @pytest.fixture()
