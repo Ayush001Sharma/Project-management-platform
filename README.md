@@ -9,6 +9,7 @@ A Jira/Trello-style project management platform: projects, members, and tasks wi
 ## Quick start (placeholder)
 
 ```bash
-cp .env.example .env
 docker compose up --build
 ```
+
+Then open http://localhost:3000 (API docs: http://localhost:8000/docs). Copying `.env.example` to `.env` is optional; every setting has a development default.

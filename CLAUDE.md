@@ -58,3 +58,23 @@ HTTP mapping: unauthorized -> 403, missing resource -> 404, unauthenticated -> 4
 
 - The final project must run on a Windows machine with Docker Desktop via `docker compose up --build`.
 - No OS-specific scripts or paths. All shell scripts must be LF-only (enforced by `.gitattributes`).
+
+## Docker, ports and configuration
+
+- Compose project `project-management-platform` with three services:
+  - `db`: `postgres:16`, named volume `pgdata`, host port `${DB_PORT:-5433}` -> 5432 (avoids a local Postgres on 5432).
+  - `backend`: `python:3.13-slim`, non-root, host port `${BACKEND_PORT:-8000}` (API at `/api`, docs at `/docs`). `entrypoint.sh` waits for the db (`DB_WAIT_TIMEOUT`, default 60s), runs `alembic upgrade head`, then execs uvicorn; failures stop the container.
+  - `frontend`: `node:22-alpine` build stage + `nginx:1.27-alpine`, host port `${FRONTEND_PORT:-3000}` -> 80. Built with `VITE_API_BASE_URL=/api`; nginx serves the SPA and proxies `/api/` to `http://backend:8000` (same origin, so no CORS under Docker).
+- Startup order is health-gated: db healthy -> backend healthy -> frontend.
+- Every compose variable has a `${VAR:-default}`, so no `.env` is required. All variables are documented in the root `.env.example`; `backend/.env.example` and `frontend/.env.example` are for running without Docker.
+- `SECRET_KEY` defaults to the public `dev-only-insecure-secret-key-change-me`. With `ENVIRONMENT=production` the backend refuses to start unless `SECRET_KEY` is a unique value of at least 32 characters.
+- Pinned versions: `backend/requirements.txt` (exact versions), `frontend/package-lock.json` (`npm ci`). Bump deliberately and re-run all tests.
+
+## Running things
+
+- Backend tests: `cd backend && python -m pytest` (SQLite). Against Postgres with an Alembic-built schema: set `TEST_DATABASE_URL=postgresql+psycopg2://...` (that database is wiped).
+- Frontend: `cd frontend && npm run lint && npm test && npm run build`.
+- Full stack: `docker compose up --build` (or `docker compose up -d --build --wait`), then open http://localhost:3000.
+- End-to-end smoke test against a running stack (standard library only, Python 3.10+):
+  `python scripts/smoke_test.py` (defaults: frontend http://localhost:3000, backend http://localhost:8000; `--skip-frontend` for API only; `FRONTEND_URL`/`BACKEND_URL`/`SMOKE_TIMEOUT` env vars also work).
+- CI (`.github/workflows/ci.yml`): backend tests on SQLite and PostgreSQL, frontend lint/test/build, then `docker compose build`, `up --wait` and the smoke test.
