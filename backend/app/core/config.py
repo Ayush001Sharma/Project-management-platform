@@ -26,7 +26,8 @@ class Settings(BaseSettings):
     LOG_LEVEL: str | None = None
 
     DATABASE_URL: str = Field(
-        default="postgresql+psycopg2://pmp_user:pmp_password@localhost:5432/pmp_db"
+        # Matches `docker compose up -d db` (Postgres published on host port 5433).
+        default="postgresql+psycopg2://pmp_user:pmp_password@localhost:5433/pmp_db"
     )
 
     SECRET_KEY: str = DEV_SECRET_KEY
@@ -37,7 +38,9 @@ class Settings(BaseSettings):
     BCRYPT_ROUNDS: int = Field(default=12, ge=4, le=15)
 
     # Comma-separated list of allowed origins, parsed by CORS_ORIGINS_LIST.
-    CORS_ALLOWED_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+    CORS_ALLOWED_ORIGINS: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000"
+    )
 
     @property
     def is_production(self) -> bool:
