@@ -2,8 +2,6 @@
  * Placeholder pages. Each is replaced by its real implementation in a later step;
  * they exist now so routing, the layout and navigation can be exercised end to end.
  */
-import { useParams } from 'react-router-dom'
-
 import PageHeader from '../components/PageHeader'
 import { Card, EmptyState } from '../components/ui'
 import { CheckSquareIcon } from '../components/ui/icons'
@@ -23,17 +21,6 @@ export function MyTasksPage() {
     <>
       <PageHeader title="My Tasks" description="Tasks assigned to you across your projects." />
       <ComingSoon icon={CheckSquareIcon} what="Your tasks" />
-    </>
-  )
-}
-
-export function TaskDetailsPage() {
-  const { taskId } = useParams()
-  useDocumentTitle('Task')
-  return (
-    <>
-      <PageHeader title="Task" description={`Task ${taskId}`} />
-      <ComingSoon icon={CheckSquareIcon} what="Task details" />
     </>
   )
 }

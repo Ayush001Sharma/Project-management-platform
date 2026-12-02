@@ -39,3 +39,13 @@ export function getApiError(error) {
   const message = typeof data?.message === 'string' && data.message ? data.message : GENERIC_ERROR_MESSAGE
   return { message, fieldErrors, status }
 }
+
+/**
+ * Every message in the envelope's `errors` list, in order (e.g. all unmet
+ * conditions of a 422 "Task cannot be marked as Completed"). [] otherwise.
+ */
+export function getErrorDetails(error) {
+  const list = error?.response?.data?.errors
+  if (!Array.isArray(list)) return []
+  return list.map((item) => item?.message).filter((message) => typeof message === 'string' && message)
+}

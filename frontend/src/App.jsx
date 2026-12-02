@@ -6,10 +6,11 @@ import AppLayout from './layouts/AppLayout'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
 import DashboardPage from './pages/DashboardPage'
-import { MyTasksPage, TaskDetailsPage } from './pages/placeholders'
+import { MyTasksPage } from './pages/placeholders'
 import ProjectDetailsPage from './pages/ProjectDetailsPage'
 import ProjectsPage from './pages/ProjectsPage'
 import RegisterPage from './pages/RegisterPage'
+import TaskDetailsPage from './pages/TaskDetailsPage'
 
 /*
  * Route protection here is UX only (redirecting signed-out users to /login).

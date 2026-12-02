@@ -1,15 +1,14 @@
-import { Alert, Button, Input, Modal, Select, Textarea } from '../ui'
+import { Alert, Button, Modal } from '../ui'
 import { useForm } from '../../hooks/useForm'
 import { useToast } from '../../hooks/useToast'
 import * as taskService from '../../services/taskService'
 import { localInputToUtcIso } from '../../utils/dates'
 import { getApiError } from '../../utils/errors'
-import { TASK_DESCRIPTION_MAX, TASK_TITLE_MAX, validateTask } from '../../utils/validators'
-import { PRIORITY_OPTIONS } from '../../utils/taskOptions'
+import { validateTask } from '../../utils/validators'
+import TaskFields from './TaskFields'
 
 function TaskForm({ project, onClose, onCreated }) {
   const toast = useToast()
-  // Field names match the API so backend 422 errors land on the right field.
   const form = useForm({ title: '', description: '', assignee_id: '', priority: 'Medium', due_date: '' })
   const { values, errors, formError, submitting } = form
   const memberOptions = project.members.map((member) => ({ value: member.id, label: member.name }))
@@ -49,53 +48,7 @@ function TaskForm({ project, onClose, onCreated }) {
   return (
     <form ref={form.formRef} onSubmit={handleSubmit} noValidate className="space-y-4" aria-label="New task">
       {formError ? <Alert variant="error">{formError}</Alert> : null}
-      <Input
-        label="Title"
-        name="title"
-        required
-        autoFocus
-        maxLength={TASK_TITLE_MAX}
-        value={values.title}
-        onChange={form.handleChange}
-        error={errors.title}
-      />
-      <Textarea
-        label="Description"
-        name="description"
-        hint="Optional. Required before the task can be completed."
-        maxLength={TASK_DESCRIPTION_MAX}
-        value={values.description}
-        onChange={form.handleChange}
-        error={errors.description}
-      />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Select
-          label="Assignee"
-          name="assignee_id"
-          placeholder="Unassigned"
-          options={memberOptions}
-          value={values.assignee_id}
-          onChange={form.handleChange}
-          error={errors.assignee_id}
-        />
-        <Select
-          label="Priority"
-          name="priority"
-          options={PRIORITY_OPTIONS}
-          value={values.priority}
-          onChange={form.handleChange}
-          error={errors.priority}
-        />
-      </div>
-      <Input
-        label="Due date"
-        name="due_date"
-        type="datetime-local"
-        hint="Optional, in your local time."
-        value={values.due_date}
-        onChange={form.handleChange}
-        error={errors.due_date}
-      />
+      <TaskFields values={values} errors={errors} onChange={form.handleChange} memberOptions={memberOptions} />
       <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={onClose} disabled={submitting}>
           Cancel
