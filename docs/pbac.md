@@ -32,6 +32,7 @@ individually testable. There are no global roles in this system.
 | `project_policies.py` | Policies whose resource is a `Project`. |
 | `task_policies.py` | Policies about tasks (`task:create` acts on a `Project`, the rest on a `Task`). |
 | `helpers.py` | `is_project_member`, `is_project_owner`, `accessible_project_ids_query`. Only used inside this package. |
+| `membership_store.py` | Membership *persistence* (add, list, remove members; member counts). It makes no permission decisions: callers run `authorize()` first and own the transaction. It lives here so every membership query and owner comparison stays in this package. |
 | `authorization_errors.py` | `AuthorizationDenied` (403), `PolicyRuleViolation` / `TaskCompletionNotAllowed` (422). |
 | `policy_engine.py` | `authorize()` (enforces) and `evaluate()` (returns a `Decision` without raising). |
 
