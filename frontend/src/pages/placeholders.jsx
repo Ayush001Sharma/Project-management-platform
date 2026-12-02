@@ -6,7 +6,7 @@ import { useParams } from 'react-router-dom'
 
 import PageHeader from '../components/PageHeader'
 import { Card, EmptyState } from '../components/ui'
-import { CheckSquareIcon, FolderIcon } from '../components/ui/icons'
+import { CheckSquareIcon } from '../components/ui/icons'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 function ComingSoon({ icon, what }) {
@@ -14,17 +14,6 @@ function ComingSoon({ icon, what }) {
     <Card>
       <EmptyState icon={icon} title="Coming soon" message={`${what} will appear here.`} />
     </Card>
-  )
-}
-
-export function ProjectDetailsPage() {
-  const { projectId } = useParams()
-  useDocumentTitle('Project')
-  return (
-    <>
-      <PageHeader title="Project" description={`Project ${projectId}`} />
-      <ComingSoon icon={FolderIcon} what="Project details, members and tasks" />
-    </>
   )
 }
 
