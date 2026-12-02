@@ -17,16 +17,6 @@ function ComingSoon({ icon, what }) {
   )
 }
 
-export function ProjectsPage() {
-  useDocumentTitle('Projects')
-  return (
-    <>
-      <PageHeader title="Projects" description="Projects you are a member of." />
-      <ComingSoon icon={FolderIcon} what="Your projects" />
-    </>
-  )
-}
-
 export function ProjectDetailsPage() {
   const { projectId } = useParams()
   useDocumentTitle('Project')

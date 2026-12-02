@@ -6,12 +6,8 @@ import AppLayout from './layouts/AppLayout'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
 import DashboardPage from './pages/DashboardPage'
-import {
-  MyTasksPage,
-  ProjectDetailsPage,
-  ProjectsPage,
-  TaskDetailsPage,
-} from './pages/placeholders'
+import { MyTasksPage, ProjectDetailsPage, TaskDetailsPage } from './pages/placeholders'
+import ProjectsPage from './pages/ProjectsPage'
 import RegisterPage from './pages/RegisterPage'
 
 /*
