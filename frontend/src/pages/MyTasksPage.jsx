@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 
 import PageHeader from '../components/PageHeader'
 import TaskListPanel from '../components/tasks/TaskListPanel'
@@ -6,6 +6,7 @@ import { Button, Card } from '../components/ui'
 import { focusRing } from '../components/ui/Button'
 import SegmentedControl from '../components/ui/SegmentedControl'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useTaskListQuery } from '../hooks/useTaskListQuery'
 import * as taskService from '../services/taskService'
 
 const SCOPES = [
@@ -16,18 +17,11 @@ const SCOPES = [
 /** My Tasks: tasks assigned to me (default) or every task in my projects. State lives in the URL. */
 export default function MyTasksPage() {
   useDocumentTitle('My Tasks')
-  const [searchParams, setSearchParams] = useSearchParams()
-  const scope = searchParams.get('scope') === 'all' ? 'all' : 'assigned'
-
-  function setScope(next) {
-    setSearchParams((current) => {
-      const params = new URLSearchParams(current)
-      if (next === 'all') params.set('scope', 'all')
-      else params.delete('scope')
-      params.delete('page')
-      return params
-    })
-  }
+  // One query instance owns every list param (scope included), so quick successive
+  // changes never overwrite each other.
+  const query = useTaskListQuery({ withSort: true })
+  const scope = query.getParam('scope') === 'all' ? 'all' : 'assigned'
+  const setScope = (next) => query.setParam('scope', next === 'all' ? 'all' : '')
 
   const emptyState =
     scope === 'assigned'
@@ -60,6 +54,7 @@ export default function MyTasksPage() {
         <div className="space-y-4">
           <SegmentedControl label="Which tasks" options={SCOPES} value={scope} onChange={setScope} />
           <TaskListPanel
+            query={query}
             fetchPage={(params, options) =>
               taskService.listTasks({ ...params, assigned_to_me: scope === 'assigned' ? true : undefined }, options)
             }

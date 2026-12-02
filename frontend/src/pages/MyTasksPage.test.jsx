@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -83,6 +83,19 @@ describe('MyTasksPage', () => {
     await user.click(screen.getByRole('button', { name: 'Next page' }))
     await waitFor(() => expect(lastParams().page).toBe(2))
     expect(location()).toBe('/tasks?sort_by=due_date&order=asc&status=In+Progress&page=2')
+  })
+
+  it('keeps every change when several happen before the URL updates (regression)', async () => {
+    renderMyTasks()
+    await screen.findByText('Task p1')
+    // Same tick: React Router has not committed the first navigation yet.
+    act(() => {
+      fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'due_date' } })
+      fireEvent.change(screen.getByLabelText('Order'), { target: { value: 'asc' } })
+      fireEvent.click(screen.getByRole('radio', { name: 'All my projects' }))
+    })
+    await waitFor(() => expect(location()).toBe('/tasks?sort_by=due_date&order=asc&scope=all'))
+    await waitFor(() => expect(lastParams()).toMatchObject({ sort_by: 'due_date', order: 'asc', assigned_to_me: undefined }))
   })
 
   it('restores everything from the URL on load', async () => {

@@ -1,7 +1,6 @@
 import { Button, EmptyState, ErrorState, Pagination, Spinner } from '../ui'
 import { CheckSquareIcon } from '../ui/icons'
 import { useApiResource } from '../../hooks/useApiResource'
-import { useTaskListQuery } from '../../hooks/useTaskListQuery'
 import TaskFilters from './TaskFilters'
 import TaskList from './TaskList'
 
@@ -10,15 +9,17 @@ import TaskList from './TaskList'
  * loading/error/empty states, the list itself and pagination. Used by the
  * project page and My Tasks.
  *
+ * @param {ReturnType<typeof import('../../hooks/useTaskListQuery').useTaskListQuery>} query
+ *   URL-synced list state, owned by the page (so the page can add params such as `scope`
+ *   through the same instance)
  * @param {(params, {signal}) => Promise<TaskPage>} fetchPage loads one page
  * @param {Array<string|number|boolean>} deps extra values that should trigger a refetch
  * @param {boolean} [showProject] show the project name on each row
- * @param {boolean} [withSort] show sort controls and send sort_by/order
+ * @param {boolean} [withSort] show sort controls (create the query with {withSort: true})
  * @param {{title: string, message: string, action?: React.ReactNode}} emptyState
  *   shown when there are no tasks at all (no filters applied)
  */
-export default function TaskListPanel({ fetchPage, deps = [], showProject = false, withSort = false, emptyState }) {
-  const query = useTaskListQuery({ withSort })
+export default function TaskListPanel({ query, fetchPage, deps = [], showProject = false, withSort = false, emptyState }) {
   const { apiParams, hasFilters } = query
   const { data, error, loading, reload } = useApiResource(
     ({ signal }) => fetchPage(apiParams, { signal }),

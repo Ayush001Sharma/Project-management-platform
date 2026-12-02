@@ -11,18 +11,22 @@ import { formatDate } from '../../utils/dates'
  * stacked cards on small ones. Only one layout is rendered at a time (chosen with
  * a media query), so there is no duplicated DOM for assistive tech or tests.
  */
+// `width` sizes the desktop column; `cell` adds per-column cell classes. Badges never
+// truncate (an ellipsis would hide the status); only the assignee name may.
 const COLUMNS = [
-  { key: 'status', header: 'Status', render: (task) => <StatusBadge status={task.status} /> },
-  { key: 'priority', header: 'Priority', render: (task) => <PriorityBadge priority={task.priority} /> },
+  { key: 'status', header: 'Status', width: 'w-36', render: (task) => <StatusBadge status={task.status} /> },
+  { key: 'priority', header: 'Priority', width: 'w-28', render: (task) => <PriorityBadge priority={task.priority} /> },
   {
     key: 'assignee',
     header: 'Assignee',
+    cell: 'truncate',
     render: (task) => (task.assignee ? task.assignee.name : <span className="text-gray-500">Unassigned</span>),
   },
-  { key: 'due', header: 'Due', render: (task) => <DueDate value={task.due_date} status={task.status} /> },
+  { key: 'due', header: 'Due', width: 'w-36', render: (task) => <DueDate value={task.due_date} status={task.status} /> },
   {
     key: 'updated',
     header: 'Updated',
+    width: 'w-32',
     render: (task) => <time dateTime={task.updated_at}>{formatDate(task.updated_at)}</time>,
   },
 ]
@@ -35,11 +39,11 @@ function TaskTable({ tasks, showProject }) {
     <table className="w-full table-fixed text-left text-sm">
       <thead>
         <tr className="border-b border-gray-200 text-xs font-medium uppercase tracking-wide text-gray-500">
-          <th scope="col" className="w-[34%] px-3 pb-2 font-medium">
+          <th scope="col" className="w-[30%] px-3 pb-2 font-medium">
             Title
           </th>
           {COLUMNS.map((column) => (
-            <th key={column.key} scope="col" className="px-3 pb-2 font-medium">
+            <th key={column.key} scope="col" className={`px-3 pb-2 font-medium ${column.width ?? ''}`}>
               {column.header}
             </th>
           ))}
@@ -52,14 +56,14 @@ function TaskTable({ tasks, showProject }) {
               <Link
                 to={`/tasks/${task.id}`}
                 state={linkState(task)}
-                className={`block truncate rounded font-medium text-gray-900 hover:text-indigo-700 hover:underline ${focusRing}`}
+                className={`flex min-h-10 items-center rounded font-medium text-gray-900 hover:text-indigo-700 hover:underline ${focusRing}`}
               >
-                {task.title}
+                <span className="truncate">{task.title}</span>
               </Link>
               {showProject ? <span className="block truncate text-xs text-gray-500">{task.project.name}</span> : null}
             </th>
             {COLUMNS.map((column) => (
-              <td key={column.key} className="truncate px-3 py-3 text-gray-700">
+              <td key={column.key} className={`px-3 py-3 text-gray-700 ${column.cell ?? ''}`}>
                 {column.render(task)}
               </td>
             ))}

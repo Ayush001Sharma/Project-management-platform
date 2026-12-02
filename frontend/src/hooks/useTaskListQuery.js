@@ -30,20 +30,36 @@ export function useTaskListQuery({ withSort = false } = {}) {
   const page = readPage(searchParams.get('page'))
   const hasFilters = Boolean(urlSearch || status || priority)
 
+  // React Router applies navigations as transitions, so a second change made before
+  // the first one commits would otherwise start from the OLD query string and drop
+  // the first change. Each update therefore builds on the latest query we asked
+  // for; once the URL catches up (or changes externally, e.g. Back) we follow it.
+  const currentQuery = searchParams.toString()
+  const requested = useRef({ latest: currentQuery, pending: [] })
+  useEffect(() => {
+    const state = requested.current
+    const index = state.pending.indexOf(currentQuery)
+    if (index === -1) {
+      state.pending = [] // external navigation (Back/Forward, a link): adopt it
+      state.latest = currentQuery
+    } else {
+      state.pending = state.pending.slice(index + 1)
+      if (state.pending.length === 0) state.latest = currentQuery
+    }
+  }, [currentQuery])
+
   /** Update query params; any change other than `page` goes back to page 1. */
   function updateParams(changes, { replace = false } = {}) {
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current)
-        for (const [key, value] of Object.entries(changes)) {
-          if (value && value !== DEFAULT_SORT[key]) next.set(key, String(value))
-          else next.delete(key)
-        }
-        if (!('page' in changes) || changes.page === 1) next.delete('page')
-        return next
-      },
-      { replace },
-    )
+    const next = new URLSearchParams(requested.current.latest)
+    for (const [key, value] of Object.entries(changes)) {
+      if (value && value !== DEFAULT_SORT[key]) next.set(key, String(value))
+      else next.delete(key)
+    }
+    if (!('page' in changes) || changes.page === 1) next.delete('page')
+    const query = next.toString()
+    requested.current.latest = query
+    requested.current.pending.push(query)
+    setSearchParams(next, { replace })
   }
 
   // Search box: typed text is debounced before it reaches the URL (and the API).
@@ -93,6 +109,14 @@ export function useTaskListQuery({ withSort = false } = {}) {
     clearFilters() {
       setSearchInput('')
       updateParams({ search: '', status: '', priority: '' })
+    },
+    /** Any other list-related query param (e.g. My Tasks' `scope`). */
+    getParam(key) {
+      return searchParams.get(key) ?? ''
+    },
+    /** Set (or clear with '') another query param; goes back to page 1. */
+    setParam(key, value) {
+      updateParams({ [key]: value })
     },
   }
 }

@@ -164,9 +164,9 @@ export default function AppLayout() {
           </button>
           <Link
             to="/dashboard"
-            className={`truncate rounded-md text-sm font-semibold text-gray-900 sm:text-base ${focusRing}`}
+            className={`flex min-h-10 min-w-0 items-center rounded-md text-sm font-semibold text-gray-900 sm:text-base ${focusRing}`}
           >
-            Project Management Platform
+            <span className="truncate">Project Management Platform</span>
           </Link>
         </div>
         <UserMenu user={user} onLogout={handleLogout} />

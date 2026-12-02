@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { Button, Card } from '../ui'
+import { useTaskListQuery } from '../../hooks/useTaskListQuery'
 import * as taskService from '../../services/taskService'
 import TaskFormModal from './TaskFormModal'
 import TaskListPanel from './TaskListPanel'
@@ -14,6 +15,7 @@ import TaskListPanel from './TaskListPanel'
 export default function ProjectTasksSection({ project, refreshKey, onTaskCreated }) {
   const [createOpen, setCreateOpen] = useState(false)
   const [createdCount, setCreatedCount] = useState(0)
+  const query = useTaskListQuery()
 
   return (
     <Card
@@ -26,6 +28,7 @@ export default function ProjectTasksSection({ project, refreshKey, onTaskCreated
       }
     >
       <TaskListPanel
+        query={query}
         fetchPage={(params, options) => taskService.listProjectTasks(project.id, params, options)}
         deps={[project.id, refreshKey, createdCount]}
         emptyState={{
