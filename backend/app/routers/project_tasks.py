@@ -1,14 +1,16 @@
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user
 from app.database.connection import get_db
 from app.models import User
 from app.routers.projects import FORBIDDEN, NOT_FOUND, UNAUTHORIZED
+from app.routers.tasks import LIST_DESCRIPTION
 from app.schemas.common import ApiResponse, ErrorResponse, success_response
-from app.schemas.task import TaskCreate, TaskResponse
+from app.schemas.task import TaskCreate, TaskListFilters, TaskPage, TaskResponse
 from app.services import task_service
 
 router = APIRouter(prefix="/projects/{project_id}/tasks", tags=["Tasks"])
@@ -38,3 +40,20 @@ def create_task(
 ):
     task = task_service.create_task(db, current_user, project_id, payload)
     return success_response(task, "Task created")
+
+
+@router.get(
+    "",
+    response_model=ApiResponse[TaskPage],
+    summary="List a project's tasks",
+    description="Requires project membership (`project:view`). " + LIST_DESCRIPTION,
+    responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
+)
+def list_project_tasks(
+    project_id: uuid.UUID,
+    params: Annotated[TaskListFilters, Query()],
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    page = task_service.list_tasks(db, current_user, params, project_id=project_id)
+    return success_response(page, "Tasks retrieved")

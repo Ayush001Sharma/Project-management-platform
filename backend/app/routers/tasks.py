@@ -1,14 +1,15 @@
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user
 from app.database.connection import get_db
 from app.models import User
-from app.routers.projects import FORBIDDEN, UNAUTHORIZED
+from app.routers.projects import FORBIDDEN, NOT_FOUND, UNAUTHORIZED
 from app.schemas.common import ApiResponse, ErrorResponse, success_response
-from app.schemas.task import TaskPatch, TaskReplace, TaskResponse
+from app.schemas.task import TaskListQuery, TaskPage, TaskPatch, TaskReplace, TaskResponse
 from app.services import task_service
 
 router = APIRouter(prefix="/tasks", tags=["Tasks"])
@@ -32,6 +33,31 @@ UPDATE_RULES = (
     "(after this change) must have an assignee, a title and a description (`task:complete`), "
     "otherwise 422 lists every unmet condition. A new assignee must be a project member."
 )
+
+
+LIST_DESCRIPTION = (
+    "Always limited to projects you are a member of. Filters combine with AND. `search` is a "
+    "case-insensitive substring match on title and description (`%` and `_` match literally). "
+    "Sorted by `sort_by` then by id for a stable order; tasks without a due date sort last when "
+    "sorting by `due_date`. A page past the end returns no items with correct totals."
+)
+
+
+@router.get(
+    "",
+    response_model=ApiResponse[TaskPage],
+    summary="List, search and filter tasks",
+    description=LIST_DESCRIPTION
+    + " If `project_id` is given, the project must exist (404) and you must be a member (403).",
+    responses={**UNAUTHORIZED, **FORBIDDEN, **NOT_FOUND},
+)
+def list_tasks(
+    params: Annotated[TaskListQuery, Query()],
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    page = task_service.list_tasks(db, current_user, params, project_id=params.project_id)
+    return success_response(page, "Tasks retrieved")
 
 
 @router.get(
