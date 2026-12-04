@@ -123,8 +123,8 @@ Status and priority are strings with CHECK constraints (`native_enum=False, crea
 5. Deny: the engine logs `user`, `action`, `resource` id and reason, and raises `AuthorizationDenied` -> 403 envelope. Allow: returns `None`, the service deletes and commits.
 
 **`authorize()` end to end for `task:complete`** (`PATCH /api/tasks/{id}` with `{"status": "Completed"}`):
-1. `update_task` loads the task (404) and runs `authorize(..., TASK_UPDATE, task)`: creator or assignee, else 403.
-2. A new non-null `assignee_id` is validated with `ensure_assignee_is_member` (422).
+1. `update_task` loads the task (404) and runs `authorize(..., TASK_UPDATE, task)`: a project member who is the creator or the assignee, else 403.
+2. A new non-null `assignee_id` is validated with `ensure_assignee_is_member` (422), which share-locks the membership row until the update commits.
 3. Because the resulting status is Completed, it calls `authorize(..., TASK_COMPLETE, task, context={changed assignee_id/title/description})`.
 4. `can_complete_task` computes the effective value of each field (context wins, even when it is `None`), and collects **every** failure: "Task must have an assignee", "... a title", "... a description" (whitespace counts as blank).
 5. Any failure returns `Decision.rule_violation(...)`; the engine raises `TaskCompletionNotAllowed` -> 422 with the full list. Otherwise the change is applied and committed. The same check runs when an already-Completed task is edited, so it can never end up Completed without the required fields.
@@ -183,7 +183,7 @@ Status and priority are strings with CHECK constraints (`native_enum=False, crea
 
 **How unauthorized requests are tested.** Every endpoint is called without a token (401), with malformed, wrongly signed and expired tokens, and with a token for a deleted user (`test_auth.py`); each project/task endpoint is called as non-members (403), plain members (403 for owner actions) and the owner who is neither creator nor assignee (403 on update); listings and the dashboard are checked never to include other projects' data.
 
-**Databases in tests.** `tests/conftest.py` uses in-memory SQLite with foreign keys enabled by default (fast), or PostgreSQL when `TEST_DATABASE_URL` is set; then the schema is built by the Alembic migrations, not `create_all`, and tables are truncated after each test. Both modes pass (377 tests). The `client` fixture re-raises any exception that escapes the app, so an unexpected failure shows its real traceback in pytest; `client_500` exists only for the tests that check the generic 500 envelope.
+**Databases in tests.** `tests/conftest.py` uses in-memory SQLite with foreign keys enabled by default (fast), or PostgreSQL when `TEST_DATABASE_URL` is set; then the schema is built by the Alembic migrations, not `create_all`, and tables are truncated after each test. Both modes pass (379 tests plus 1 skipped on SQLite; 380 on PostgreSQL, where a concurrency test also runs). The `client` fixture re-raises any exception that escapes the app, so an unexpected failure shows its real traceback in pytest; `client_500` exists only for the tests that check the generic 500 envelope.
 
 **Frontend tests.** Vitest + React Testing Library with the services mocked: validators, error mapping, the 401 interceptor, route guards, every page's states, permission-aware controls, URL sync, debounce, stale responses, modal focus. 146 tests.
 
@@ -217,6 +217,8 @@ Status and priority are strings with CHECK constraints (`native_enum=False, crea
 **"What stops a developer adding `if project.owner_id == user.id` in a service?"** `tests/test_architecture.py` fails the build. It is a regex scan, so it catches honest mistakes, not deliberate obfuscation; code review covers the rest.
 
 **"Two people add the same member at the same moment. What happens?"** Both pass the service check; one insert succeeds and the other violates `UNIQUE (project_id, user_id)` at commit. The global handler turns the `IntegrityError` into a 409. No duplicate row can exist.
+
+**"What if a member is removed while someone assigns them a task?"** `ensure_assignee_is_member` reads the membership row with `SELECT ... FOR SHARE`, held until the task update commits. If the removal comes second, its `DELETE` waits for the update to commit and its `UPDATE tasks SET assignee_id = NULL` then sees and clears the new assignment; if the removal comes first, the check finds no row and answers 422. Before this lock, parallel requests left the task assigned to a non-member in most trials. `tests/test_assignment_race.py` reproduces the interleaving (PostgreSQL only).
 
 **"Can a removed member still change their old task?"** No. `task:update` requires project membership in addition to creator-or-assignee, so a removed creator gets 403 on `PUT`/`PATCH` (earlier versions allowed it, which also let them read the task back through the update response). Their assignments are cleared on removal. Covered by `test_creator_removed_from_project_cannot_update_or_read_the_task`.
 

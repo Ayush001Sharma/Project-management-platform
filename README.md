@@ -12,6 +12,8 @@ docker compose up --build
 
 Then open <http://localhost:3000>. API docs: <http://localhost:8000/docs>.
 
+> **Verification status:** the Docker stack is built, started and smoke-tested in CI on Linux (GitHub Actions). It has **not** been tested on Windows Docker Desktop.
+
 ---
 
 ## Contents
@@ -376,12 +378,26 @@ docker compose up -d db
 ```bash
 cd backend
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt -c constraints.txt   # exact, locked versions
 cp .env.example .env             # points at the compose Postgres on localhost:5433
 alembic upgrade head
 uvicorn app.main:app --reload --port 8000
 ```
+
+Windows PowerShell equivalent (only the activation and copy lines differ):
+
+```powershell
+cd backend
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt -c constraints.txt
+Copy-Item .env.example .env
+alembic upgrade head
+uvicorn app.main:app --reload --port 8000
+```
+
+If PowerShell refuses to run `Activate.ps1`, allow local scripts for this session first: `Set-ExecutionPolicy -Scope Process RemoteSigned`.
 
 **Frontend** (Node 22):
 
@@ -391,6 +407,8 @@ npm ci
 cp .env.example .env             # VITE_API_BASE_URL=http://localhost:8000/api
 npm run dev                      # http://localhost:5173
 ```
+
+In PowerShell, replace the `cp` line with `Copy-Item .env.example .env`.
 
 The backend's default `CORS_ALLOWED_ORIGINS` already allows `http://localhost:5173`.
 
@@ -491,10 +509,24 @@ cd backend
 python -m pytest
 ```
 
-Against PostgreSQL with the schema built by the Alembic migrations (this database is wiped):
+Against PostgreSQL with the schema built by the Alembic migrations (this database is wiped). The compose Postgres only creates `pmp_db`, so create the test database once (with `docker compose up -d db` running):
+
+```bash
+docker compose exec db createdb -U pmp_user pmp_test
+```
+
+Then, from `backend/`:
 
 ```bash
 TEST_DATABASE_URL=postgresql+psycopg2://pmp_user:pmp_password@localhost:5433/pmp_test python -m pytest
+```
+
+Windows PowerShell:
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql+psycopg2://pmp_user:pmp_password@localhost:5433/pmp_test"
+python -m pytest
+Remove-Item Env:TEST_DATABASE_URL
 ```
 
 **Frontend** (Vitest + React Testing Library + jsdom):
@@ -516,8 +548,8 @@ npm run build
 
 | Suite | Result | Highlights |
 | --- | --- | --- |
-| Backend, SQLite | **377 passed** | Every PBAC policy with allow **and** deny cases (78 authorization tests), the architecture guard (18), auth, error handling and logging (43), app wiring regression tests (6), projects (36), members (28), tasks (70), search/filter/sort/pagination (48), dashboard (7), models and constraints (10), UTC datetimes and N+1 query checks (7), production settings validation (24), database wait (2) |
-| Backend, PostgreSQL (Alembic schema) | **377 passed** | The same suite on the real database engine |
+| Backend, SQLite | **379 passed, 1 skipped** | Every PBAC policy with allow **and** deny cases (78 authorization tests), the architecture guard (18), auth, error handling and logging (43), app wiring regression tests (6), projects (36), members (28), tasks (72), search/filter/sort/pagination (48), dashboard (7), models and constraints (10), UTC datetimes and N+1 query checks (7), production settings validation (24), database wait (2); the skipped test is PostgreSQL-only |
+| Backend, PostgreSQL (Alembic schema) | **380 passed** | The same suite on the real database engine, plus a concurrency test (assigning a task while its assignee is removed) that needs real row locks |
 | Frontend | **146 passed** (17 files) | Validators, API error mapping, 401 handling, route guards, login/register, dashboard, projects, project details (owner vs member controls, debounced search, URL state, stale responses), task details (permission-aware controls, every completion condition listed), My Tasks, shared task list, modal focus, error boundary |
 | Smoke test | **58 steps passed** | Run locally against nginx + backend + PostgreSQL, and in CI against the full Docker stack |
 | Postman collection (newman) | **23 requests, 42 assertions, 0 failures** | Against a backend on PostgreSQL |
@@ -546,7 +578,7 @@ npm run build
 - Non-members get **403** for a project or task that exists (missing resources are 404, checked first). The UI shows the same "not found or you don't have access" page for both.
 - A blank description is stored as `null`.
 - `task:update` follows the requirement literally: only the creator or assignee may edit a task, so the project owner cannot edit tasks created and assigned by others (the owner can still delete Todo tasks).
-- A creator who has been removed from a project can still update their task through the API (the policy checks creator/assignee only), but can no longer view or find it because `task:view` requires membership.
+- `task:update` also requires project membership, so a creator who has been removed from a project can no longer update (or read back) their task.
 - Logout is client-side: the token is discarded; the server keeps no session state.
 - Emails are case-insensitive (stored lowercase); names are trimmed.
 - All timestamps are stored and returned in UTC; the browser shows them in the user's time zone.
@@ -564,7 +596,8 @@ npm run build
 - **403 reveals existence.** A non-member can tell a project id exists (403 vs 404), as the HTTP mapping requires.
 - **Docker setup is single-node and development-oriented.** Postgres credentials have development defaults and the API port is published for `/docs`; there is no TLS, backup or replica setup. nginx proxies `/api` so the browser needs no CORS; the frontend container serves a production build, so there is no hot reload under Docker (use the local dev setup for that).
 - **Windows Docker Desktop not yet verified.** Docker is verified in CI on Linux only.
-- **Not implemented:** refresh tokens and token revocation, password reset and email verification, configurable (data-driven) policies, an activity timeline/audit log, comments or attachments, real-time updates, a drag-and-drop board view, and browser end-to-end tests in CI (Playwright was used locally during development, not in CI).
+- **Bonus items from the brief.** Implemented: CI/CD with GitHub Actions (tests, image build, end-to-end smoke test; there is no deployment step) and API tests against a real database (the backend suite also runs on PostgreSQL with the Alembic schema, in CI and locally). **Not implemented:** refresh tokens, email notifications, an activity timeline, file attachments, Redis caching, background jobs, WebSockets, configurable PBAC policies (JSON/YAML; the policies are Python functions in a registry), audit logging (authorization denials are written to the application log, which is not an audit trail), and drag-and-drop status changes (status changes use a dropdown).
+- **Other gaps:** no token revocation, no rate limiting or account lockout on login/registration, and no browser end-to-end tests in CI (Playwright was used locally during development, not in CI).
 
 **What would come next:** refresh tokens with rotation (or HttpOnly cookies with CSRF protection), configurable PBAC policies stored as data, an activity timeline per project, Playwright end-to-end tests in CI, and a production compose profile (secrets, TLS, backups).
 
@@ -585,7 +618,7 @@ npm run build
 │   │   ├── routers/              # auth, projects, project_members, project_tasks, tasks, dashboard
 │   │   ├── schemas/              # Pydantic request/response models (APIModel base, envelope)
 │   │   ├── services/             # auth, project, task, dashboard business logic
-│   │   ├── tests/                # pytest suite (377 tests)
+│   │   ├── tests/                # pytest suite (380 tests)
 │   │   └── main.py               # app factory: middleware, handlers, routers, /health
 │   ├── Dockerfile, entrypoint.sh, requirements.txt, constraints.txt, alembic.ini, .env.example
 ├── frontend/
@@ -606,4 +639,4 @@ npm run build
 ├── docker-compose.yml, .env.example, CLAUDE.md
 ```
 
-**Git workflow.** Development happened on a feature branch in small phases (scaffold, database, auth, PBAC, projects, tasks, frontend foundation, pages, polish, containerisation, documentation). Each phase is a series of focused commits with descriptive messages (over 60 in total), tests were run before each push, and bugs found during browser verification were fixed in their own commits that explain the cause. The branch is intended to be merged into `main` after review.
+**Git workflow.** Development happened on a feature branch in small phases (scaffold, database, auth, PBAC, projects, tasks, frontend foundation, pages, polish, containerisation, documentation). Each phase is a series of focused commits with descriptive messages (about 50 before review), tests were run before each push, and bugs found during browser verification were fixed in their own commits that explain the cause. The branch was merged into `main` through a pull request; review fixes arrive the same way.
