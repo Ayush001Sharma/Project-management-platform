@@ -603,4 +603,4 @@ npm run build
 ├── docker-compose.yml, .env.example, CLAUDE.md
 ```
 
-**Git workflow.** Development happened on a feature branch in small phases (scaffold, database, auth, PBAC, projects, tasks, frontend foundation, pages, polish, containerisation, documentation). Each phase is a series of focused commits with descriptive messages (around 70 in total), tests were run before each push, and bugs found during browser verification were fixed in their own commits that explain the cause. The branch is intended to be merged into `main` after review.
+**Git workflow.** Development happened on a feature branch in small phases (scaffold, database, auth, PBAC, projects, tasks, frontend foundation, pages, polish, containerisation, documentation). Each phase is a series of focused commits with descriptive messages (over 60 in total), tests were run before each push, and bugs found during browser verification were fixed in their own commits that explain the cause. The branch is intended to be merged into `main` after review.
