@@ -13,12 +13,19 @@ from sqlalchemy.orm import Session
 from app.models import Project, ProjectMember, Task, User
 
 
-def is_project_member(db: Session, user_id: uuid.UUID, project_id: uuid.UUID) -> bool:
+def is_project_member(
+    db: Session, user_id: uuid.UUID, project_id: uuid.UUID, *, lock: bool = False
+) -> bool:
+    """`lock=True` share-locks the membership row (SELECT ... FOR SHARE) until the caller's
+    transaction ends, so a concurrent removal waits instead of racing a write that relies
+    on the membership. Ignored by SQLite, which serialises writers anyway."""
     stmt = (
         select(ProjectMember.id)
         .where(ProjectMember.project_id == project_id, ProjectMember.user_id == user_id)
         .limit(1)
     )
+    if lock:
+        stmt = stmt.with_for_update(read=True)
     return db.scalar(stmt) is not None
 
 
