@@ -17,7 +17,19 @@ if settings.SECRET_KEY == DEV_SECRET_KEY:
         "Using the development-only SECRET_KEY. Fine for local use; set a real one for production."
     )
 
-app = FastAPI(title=settings.APP_NAME, docs_url="/docs", redoc_url="/redoc")
+# FastAPI's built-in OpenTelemetry instrumentation is switched off explicitly. This app
+# does not use OpenTelemetry, and the instrumentation wraps every request outside our
+# middleware and exception handlers, so a fault in it takes down every endpoint.
+# (opentelemetry-api 1.46.0 made FastAPI 0.165 enable it implicitly and then crash with a
+# TypeError on each request; see docs/review-guide.md, "Incident: CI failure".)
+NATIVE_TELEMETRY_OFF = {"tracing": False, "metrics": False, "logs": False}
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    docs_url="/docs",
+    redoc_url="/redoc",
+    telemetry=NATIVE_TELEMETRY_OFF,
+)
 
 app.add_middleware(RequestLoggingMiddleware)
 app.add_middleware(
