@@ -218,7 +218,7 @@ Status and priority are strings with CHECK constraints (`native_enum=False, crea
 
 **"Two people add the same member at the same moment. What happens?"** Both pass the service check; one insert succeeds and the other violates `UNIQUE (project_id, user_id)` at commit. The global handler turns the `IntegrityError` into a 409. No duplicate row can exist.
 
-**"Can a removed member still change their old task?"** If they were the creator, yes: `task:update` checks creator or assignee only, per the requirement. They can't find or view it any more because `task:view` and every list require membership. Their assignments are cleared on removal. Adding a membership check to `task:update` would close this; it is documented and tested as current behaviour.
+**"Can a removed member still change their old task?"** No. `task:update` requires project membership in addition to creator-or-assignee, so a removed creator gets 403 on `PUT`/`PATCH` (earlier versions allowed it, which also let them read the task back through the update response). Their assignments are cleared on removal. Covered by `test_creator_removed_from_project_cannot_update_or_read_the_task`.
 
 **"How do you know the tests aren't passing by accident?"** During development, deliberate mutations were made on scratch copies (e.g. removing the Todo check, allowing unknown actions, disabling the debounce or the stale-response guard) and the relevant tests failed each time. The PostgreSQL run in CI uses the real migrations.
 

@@ -8,6 +8,7 @@ from app.tests.api_helpers import (
     TASKS,
     add_member,
     assert_error,
+    remove_member,
     create_project,
     create_task,
     patch_task,
@@ -409,3 +410,28 @@ def test_non_owner_cannot_delete_todo_task(client, team, who):
 
 def test_delete_missing_task_is_404(client, team):
     assert_error(client.delete(task_url(uuid.uuid4()), headers=team.owner.headers), 404)
+
+
+# --- removed members --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("method", ["patch", "put"])
+def test_creator_removed_from_project_cannot_update_or_read_the_task(client, team, method):
+    """A creator who was removed from the project is no longer a member: updating the task
+    (or reading it back through the update response) is a 403, like viewing it."""
+    remove_member(client, team.owner, team.project["id"], team.creator)
+    full = {
+        "title": "Hijacked",
+        "description": "d",
+        "assignee_id": None,
+        "priority": "High",
+        "status": "In Progress",
+        "due_date": None,
+    }
+    body = {} if method == "patch" else full
+    response = getattr(client, method)(task_url(team.task["id"]), json=body, headers=team.creator.headers)
+    error = assert_error(response, 403)
+    assert "Write docs" not in response.text
+    assert error["message"] == "You are not a member of this project"
+    unchanged = client.get(task_url(team.task["id"]), headers=team.owner.headers).json()["data"]
+    assert unchanged["title"] == "Write docs"

@@ -358,16 +358,16 @@ def test_project_view_relies_on_membership_row_not_ownership(world):
     assert allowed(world, "owner", Action.PROJECT_UPDATE, "project") is True
 
 
-def test_creator_removed_from_project_can_update_but_not_view(world):
-    """Documented decision: task:update checks only creator/assignee (per spec), so a
-    creator who left the project may still update; task:view is member-only."""
+def test_creator_removed_from_project_can_neither_update_nor_view(world):
+    """task:update requires membership too: a creator who was removed from the project
+    must not keep write access (or read access through the update response)."""
     world.db.execute(
         ProjectMember.__table__.delete().where(
             ProjectMember.project_id == world.project.id, ProjectMember.user_id == world.creator.id
         )
     )
     world.db.commit()
-    assert allowed(world, "creator", Action.TASK_UPDATE, "task") is True
+    assert allowed(world, "creator", Action.TASK_UPDATE, "task") is False
     assert allowed(world, "creator", Action.TASK_VIEW, "task") is False
 
 

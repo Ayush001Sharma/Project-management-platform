@@ -273,7 +273,7 @@ Every path fails closed. `evaluate()` runs the same steps and returns the `Decis
 | `project:manage_members` | Project | User is the project owner | 403 |
 | `task:create` | Project | User is a member of the project | 403 |
 | `task:view` | Task | User is a member of the task's project (delegates to `project:view`) | 403 |
-| `task:update` | Task | User is the task's creator **or** its assignee | 403 |
+| `task:update` | Task | User is a project member **and** the task's creator **or** its assignee | 403 |
 | `task:delete` | Task | User owns the task's project **and** the task is in Todo | 403 |
 | `task:complete` | Task | After the proposed change, the task has an assignee, a non-blank title and a non-blank description | 422 |
 
@@ -283,7 +283,7 @@ Every path fails closed. `evaluate()` runs the same steps and returns the `Decis
 2. **project:update** (owner): `can_update_project` (`project_policies.py`), via `is_project_owner`.
 3. **project:delete** (owner): `can_delete_project` (`project_policies.py`).
 4. **task:create** (project member): `can_create_task` in `authorization/task_policies.py`; its resource is the *project*.
-5. **task:update** (creator or assignee): `can_update_task` (`task_policies.py`). Project membership alone is not enough, and neither is project ownership.
+5. **task:update** (creator or assignee): `can_update_task` (`task_policies.py`). Project membership alone is not enough, and neither is project ownership; membership is still required, so a creator removed from the project loses edit access.
 6. **task:delete** (Todo and project owner): `can_delete_task` (`task_policies.py`); both conditions are required, each with its own denial message.
 7. **task:complete** (assignee and required fields): `can_complete_task` (`task_policies.py`). It judges the task *as it would be after the change*: values passed in `context` (assignee, title, description) override stored ones. It returns every unmet condition, raised as `TaskCompletionNotAllowed` (422). The task service runs it whenever the resulting status is Completed, including edits to an already-completed task.
 
