@@ -10,8 +10,11 @@ from app import models  # noqa: F401  (registers all tables on Base.metadata)
 config = context.config
 config.set_main_option("sqlalchemy.url", get_settings().DATABASE_URL.replace("%", "%%"))
 
-if config.config_file_name is not None:
-    # Keep loggers configured by the application (e.g. when run from tests).
+# Configure logging from alembic.ini only when Alembic runs as its own process (the CLI,
+# the container entrypoint). When code hands us a connection (the test suite), leave the
+# host's logging alone: fileConfig replaces the root logger's handlers, which would
+# silently drop the app's and pytest's handlers.
+if config.config_file_name is not None and config.attributes.get("connection") is None:
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata

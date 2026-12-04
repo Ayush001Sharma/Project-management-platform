@@ -292,16 +292,28 @@ def test_openapi_declares_bearer_security_scheme(client):
 # --- centralized error handling --------------------------------------------------------------
 
 
-def test_unexpected_exception_returns_generic_500_without_internals(client, caplog):
+def test_unexpected_exception_returns_generic_500_without_internals(client_500, caplog):
     with caplog.at_level(logging.ERROR, logger="app.errors"):
-        response = client.get("/__test__/boom")
+        response = client_500.get("/__test__/boom")
     body = assert_error_envelope(response, 500)
     assert body["errors"] is None
     for leaked in ("hunter2", "RuntimeError", "Traceback", "SELECT", "internal detail", "boom"):
         assert leaked not in response.text
-    # ...but the details were logged internally, with the traceback.
+    # ...but the full details were logged internally: the exception object itself (so any
+    # log handler, pytest's included, can render it) and a traceback naming the raiser.
+    [record] = [r for r in caplog.records if r.name == "app.errors"]
+    assert record.levelno == logging.ERROR
+    assert record.exc_info and isinstance(record.exc_info[1], RuntimeError)
     assert "hunter2" in caplog.text
     assert "Traceback" in caplog.text
+    assert "in _boom" in caplog.text  # the frame that raised
+
+
+def test_unhandled_exceptions_surface_with_their_traceback_in_tests(client):
+    """The default test client re-raises anything that escapes the app, so a failure in a
+    layer outside our handlers shows its real traceback instead of an opaque 500."""
+    with pytest.raises(RuntimeError, match="internal detail"):
+        client.get("/__test__/boom")
 
 
 def test_database_error_returns_generic_500_without_internals(client, caplog):
@@ -334,3 +346,20 @@ def test_requests_are_logged_without_passwords_or_tokens(client, caplog):
     assert VALID_USER["password"] not in caplog.text
     assert token not in caplog.text
     assert "Bearer" not in caplog.text
+
+
+def test_setup_logging_keeps_existing_handlers_and_is_idempotent():
+    from app.core.config import get_settings
+    from app.core.logging import setup_logging
+
+    root = logging.getLogger()
+    sentinel = logging.NullHandler()
+    root.addHandler(sentinel)
+    try:
+        setup_logging(get_settings())
+        setup_logging(get_settings())
+        assert sentinel in root.handlers  # e.g. pytest's or Uvicorn's handler survives
+        ours = [h for h in root.handlers if getattr(h, "_pmp_app_handler", False)]
+        assert len(ours) == 1  # present exactly once, however often setup runs
+    finally:
+        root.removeHandler(sentinel)

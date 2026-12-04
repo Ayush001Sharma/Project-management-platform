@@ -100,14 +100,7 @@ def db(session_factory: sessionmaker) -> Generator[Session, None, None]:
         session.close()
 
 
-@pytest.fixture()
-def client(session_factory: sessionmaker) -> Generator[TestClient, None, None]:
-    """TestClient wired to the isolated test database (a fresh session per request).
-
-    raise_server_exceptions=False so unhandled errors return the 500 envelope,
-    exactly as a real client would see them.
-    """
-
+def _make_client(session_factory: sessionmaker, *, raise_server_exceptions: bool):
     def override_get_db() -> Generator[Session, None, None]:
         session = session_factory()
         try:
@@ -116,9 +109,29 @@ def client(session_factory: sessionmaker) -> Generator[TestClient, None, None]:
             session.close()
 
     app.dependency_overrides[get_db] = override_get_db
-    with TestClient(app, raise_server_exceptions=False) as test_client:
-        yield test_client
-    app.dependency_overrides.clear()
+    try:
+        with TestClient(app, raise_server_exceptions=raise_server_exceptions) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.fixture()
+def client(session_factory: sessionmaker) -> Generator[TestClient, None, None]:
+    """TestClient wired to the isolated test database (a fresh session per request).
+
+    raise_server_exceptions=True: any exception that escapes the app (a bug, or a
+    broken dependency in a layer outside our handlers) fails the test WITH its real
+    traceback instead of turning into an opaque 500. Use `client_500` to test the
+    generic 500 envelope on purpose.
+    """
+    yield from _make_client(session_factory, raise_server_exceptions=True)
+
+
+@pytest.fixture()
+def client_500(session_factory: sessionmaker) -> Generator[TestClient, None, None]:
+    """Like `client`, but returns the 500 envelope as a real HTTP client would see it."""
+    yield from _make_client(session_factory, raise_server_exceptions=False)
 
 
 @pytest.fixture()

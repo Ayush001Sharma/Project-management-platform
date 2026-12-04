@@ -20,8 +20,23 @@ def resolve_log_level(settings: Settings) -> int:
     return logging.DEBUG if settings.ENVIRONMENT.lower() == "development" else logging.INFO
 
 
+_HANDLER_MARKER = "_pmp_app_handler"
+
+
 def setup_logging(settings: Settings) -> None:
-    logging.basicConfig(level=resolve_log_level(settings), format=LOG_FORMAT, force=True)
+    """Send app logs to stderr without removing anyone else's handlers.
+
+    Handlers already on the root logger (pytest's log capture, Uvicorn's, a platform
+    agent's) are kept, so app records, including full tracebacks from the error
+    handlers, reach all of them. Calling this twice does not duplicate output.
+    """
+    root = logging.getLogger()
+    root.setLevel(resolve_log_level(settings))
+    if not any(getattr(handler, _HANDLER_MARKER, False) for handler in root.handlers):
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter(LOG_FORMAT))
+        setattr(handler, _HANDLER_MARKER, True)
+        root.addHandler(handler)
 
 
 class RequestLoggingMiddleware(BaseHTTPMiddleware):
