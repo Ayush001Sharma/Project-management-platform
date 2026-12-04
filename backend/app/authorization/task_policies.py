@@ -26,10 +26,16 @@ def can_view_task(user: User, task: Task, db: Session, context: Mapping[str, Any
     return can_view_project(user, task.project, db, context)
 
 
-@policy(Action.TASK_UPDATE, resource=Task, rule="User is the task creator or the task assignee")
+@policy(
+    Action.TASK_UPDATE,
+    resource=Task,
+    rule="User is a member of the task's project AND is the task creator or the task assignee",
+)
 def can_update_task(user: User, task: Task, db: Session, context: Mapping[str, Any]) -> Decision:
-    # Per the spec, project membership alone is not enough, and membership is not
-    # re-checked here: a creator who has left the project can still update the task.
+    # Per the spec, project membership alone is not enough. It is still required, so a
+    # creator who was removed from the project can no longer change (or read back) the task.
+    if not is_project_member(db, user.id, task.project_id):
+        return Decision.forbid("You are not a member of this project")
     if task.created_by == user.id:
         return Decision.allow("User created the task")
     if task.assignee_id is not None and task.assignee_id == user.id:

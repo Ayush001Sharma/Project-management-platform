@@ -128,8 +128,8 @@ sequenceDiagram
 `PATCH /api/tasks/{id}` and `PUT` share `task_service.update_task(db, user, task_id, changes)`:
 
 1. `get_task_or_404` (404).
-2. `authorize(user, TASK_UPDATE, task)`: creator or assignee, else 403.
-3. If the change sets a non-null assignee: `ensure_assignee_is_member` (422 "Assignee must be a member of the project").
+2. `authorize(user, TASK_UPDATE, task)`: a project member who is the creator or the assignee, else 403.
+3. If the change sets a non-null assignee: `ensure_assignee_is_member` (422 "Assignee must be a member of the project"). It share-locks the membership row (`SELECT ... FOR SHARE` on PostgreSQL) until the update commits, so removing that member at the same moment waits and then unassigns the task instead of leaving it assigned to a non-member.
 4. If the **resulting** status is Completed (newly set, or already Completed and being edited): `authorize(user, TASK_COMPLETE, task, context=...)` with the changed `assignee_id` / `title` / `description`. The policy evaluates the task as it would be after the change and returns **every** unmet condition, raised as 422 `TaskCompletionNotAllowed`.
 5. Apply the changes, commit, refresh, return the task.
 
@@ -226,7 +226,7 @@ See the ER diagram and table notes in the [README](../README.md#4-database-schem
 
 | Layer | Tooling | Runs where |
 | --- | --- | --- |
-| Backend unit + API tests (377) | pytest, FastAPI `TestClient` | locally on SQLite; CI on SQLite and PostgreSQL 16 (schema from Alembic) |
+| Backend unit + API tests (380; one is PostgreSQL-only) | pytest, FastAPI `TestClient` | locally on SQLite; CI on SQLite and PostgreSQL 16 (schema from Alembic) |
 | Frontend tests (146) | Vitest, React Testing Library, jsdom | locally and CI |
 | End-to-end smoke test (58 steps) | `scripts/smoke_test.py` (standard library) | against a running stack; CI runs it against `docker compose up --wait` |
 | API collection | Postman / newman | `docs/postman/` |

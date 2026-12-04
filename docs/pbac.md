@@ -76,7 +76,7 @@ meant for computing UI permission flags (e.g. "show the Delete button").
 | `project:manage_members` | Project | User is the project owner | 403 |
 | `task:create` | Project | User is a member of the project | 403 |
 | `task:view` | Task | User is a member of the task's project (delegates to `project:view`) | 403 |
-| `task:update` | Task | User is the task's creator **or** its assignee | 403 |
+| `task:update` | Task | User is a project member **and** the task's creator **or** its assignee | 403 |
 | `task:delete` | Task | User owns the task's project **and** task status is `Todo` | 403 |
 | `task:complete` | Task | Task (after the proposed change) has an assignee **and** a non-blank title **and** a non-blank description | 422 |
 
@@ -118,11 +118,10 @@ task's data does not yet satisfy a business rule.
 - **`task:update` is creator-or-assignee only.** Plain project membership is not enough,
   and neither is project ownership: the owner can update a task only if they created it
   or are assigned to it. The owner can still *delete* `Todo` tasks.
-- **`task:update` does not re-check membership.** Per the spec it checks only
-  creator/assignee, so a creator who has since been removed from the project can still
-  update the task. However, `task:view` is member-only, so in practice they can no
-  longer find or open it. (Removing a member also clears them as assignee, so this only
-  affects creators.) This is covered by a test.
+- **`task:update` also requires membership.** The spec names only creator/assignee, but
+  a creator who has been removed from the project must not keep write access: without
+  the check they could still `PUT`/`PATCH` the task and read its current contents in the
+  response. (Removing a member also clears them as assignee.) This is covered by tests.
 - **`task:delete` needs both conditions.** A non-owner is told "Only the project owner
   can delete tasks"; an owner with a non-`Todo` task is told "Only tasks in Todo status
   can be deleted". Both are 403s, as specified.
