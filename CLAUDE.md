@@ -68,11 +68,13 @@ HTTP mapping: unauthorized -> 403, missing resource -> 404, unauthenticated -> 4
 - Startup order is health-gated: db healthy -> backend healthy -> frontend.
 - Every compose variable has a `${VAR:-default}`, so no `.env` is required. All variables are documented in the root `.env.example`; `backend/.env.example` and `frontend/.env.example` are for running without Docker.
 - `SECRET_KEY` defaults to the public `dev-only-insecure-secret-key-change-me`. With `ENVIRONMENT=production` the backend refuses to start unless `SECRET_KEY` is a unique value of at least 32 characters.
-- Pinned versions: `backend/requirements.txt` (exact versions), `frontend/package-lock.json` (`npm ci`). Bump deliberately and re-run all tests.
+- Pinned versions: `backend/requirements.txt` (direct dependencies, exact) + `backend/constraints.txt` (EVERY transitive package, exact; install with `pip install -r requirements.txt -c constraints.txt`), `frontend/package-lock.json` (`npm ci`). `scripts/check_backend_lock.py` verifies an environment matches the lock (`--write` regenerates it from a fresh venv). Bump deliberately and re-run all tests.
+- FastAPI's built-in OpenTelemetry instrumentation is disabled in `app/main.py` (`NATIVE_TELEMETRY_OFF`); don't remove that without re-reading the incident in `docs/review-guide.md`.
+- The test `client` fixture re-raises exceptions that escape the app (full traceback in pytest); use `client_500` only to test the generic 500 envelope.
 
 ## Running things
 
-- Backend tests: `cd backend && python -m pytest` (SQLite). Against Postgres with an Alembic-built schema: set `TEST_DATABASE_URL=postgresql+psycopg2://...` (that database is wiped).
+- Backend tests: `cd backend && python -m pytest` (SQLite; install with the constraints file first). Against Postgres with an Alembic-built schema: set `TEST_DATABASE_URL=postgresql+psycopg2://...` (that database is wiped).
 - Frontend: `cd frontend && npm run lint && npm test && npm run build`.
 - Full stack: `docker compose up --build` (or `docker compose up -d --build --wait`), then open http://localhost:3000.
 - End-to-end smoke test against a running stack (standard library only, Python 3.10+):

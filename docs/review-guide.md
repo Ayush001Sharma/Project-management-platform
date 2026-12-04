@@ -14,6 +14,7 @@ A guide for explaining this implementation in a code review. Every answer points
 8. [Testing and CI](#8-testing-and-ci)
 9. [Design decisions, trade-offs and weaknesses](#9-design-decisions-trade-offs-and-weaknesses)
 10. [Questions that expose weak spots, with answers](#10-questions-that-expose-weak-spots-with-answers)
+11. [Incident: CI failure from a transitive dependency](#11-incident-ci-failure-from-a-transitive-dependency)
 
 ---
 
@@ -182,7 +183,7 @@ Status and priority are strings with CHECK constraints (`native_enum=False, crea
 
 **How unauthorized requests are tested.** Every endpoint is called without a token (401), with malformed, wrongly signed and expired tokens, and with a token for a deleted user (`test_auth.py`); each project/task endpoint is called as non-members (403), plain members (403 for owner actions) and the owner who is neither creator nor assignee (403 on update); listings and the dashboard are checked never to include other projects' data.
 
-**Databases in tests.** `tests/conftest.py` uses in-memory SQLite with foreign keys enabled by default (fast), or PostgreSQL when `TEST_DATABASE_URL` is set; then the schema is built by the Alembic migrations, not `create_all`, and tables are truncated after each test. Both modes pass (369 tests).
+**Databases in tests.** `tests/conftest.py` uses in-memory SQLite with foreign keys enabled by default (fast), or PostgreSQL when `TEST_DATABASE_URL` is set; then the schema is built by the Alembic migrations, not `create_all`, and tables are truncated after each test. Both modes pass (377 tests). The `client` fixture re-raises any exception that escapes the app, so an unexpected failure shows its real traceback in pytest; `client_500` exists only for the tests that check the generic 500 envelope.
 
 **Frontend tests.** Vitest + React Testing Library with the services mocked: validators, error mapping, the 401 interceptor, route guards, every page's states, permission-aware controls, URL sync, debounce, stale responses, modal focus. 146 tests.
 
@@ -228,3 +229,25 @@ Status and priority are strings with CHECK constraints (`native_enum=False, crea
 **"What happens if the database is down when the backend starts?"** `wait_for_db` retries for `DB_WAIT_TIMEOUT` seconds, then the container exits with a clear message (password masked); Compose restarts it at most five times. A failed migration also stops the container instead of serving a half-migrated schema.
 
 **"Has this been run on Windows?"** Not yet. The Docker stack is built, started and smoke-tested in CI on Linux; line endings are forced to LF by `.gitattributes` and stripped defensively in the backend image. It still needs a manual run on Windows Docker Desktop.
+
+---
+
+## 11. Incident: CI failure from a transitive dependency
+
+**What happened.** The pull-request CI run for the finished branch failed in the backend job: every test that made an HTTP request got a 500 (70 failed, 168 errors, 131 passed), even validation tests that should return 422, with no traceback in the log. The push run of the *same commit* had passed eight minutes earlier.
+
+**How it was diagnosed.**
+1. The failing run was a `pull_request` run, which tests a merge commit; `git diff` showed it was identical to the branch, so the code was not the cause.
+2. Both runs used the same runner image and Python. Diffing pip's "Successfully installed" lines showed exactly one change: `opentelemetry-api` 1.45.3 -> 1.46.0. Nothing in `requirements.txt` mentioned it: FastAPI 0.165.0 requires `opentelemetry-api>=1.44.0`, unbounded.
+3. A fresh venv from `requirements.txt` reproduced it locally. Calling the app with `TestClient(raise_server_exceptions=True)` showed the real error: `TypeError: get_logger() takes 1 positional argument but 3 positional arguments ... were given`, raised in `fastapi/telemetry/_asgi.py` inside `FastAPI.__call__`.
+
+**Root cause.** FastAPI 0.165 has built-in OpenTelemetry instrumentation that wraps every request *outside* the app's middleware and exception handlers. It switches itself on when the global OpenTelemetry providers do not look "unconfigured". In `opentelemetry-api` 1.46.0 the default logger provider no longer passed FastAPI's check, so the instrumentation turned on, and its call `_logs.get_logger("fastapi", version, ...)` hit the new keyword-only signature: a `TypeError` on every HTTP request. Because the failure happened outside our handlers, our logging never saw it, and the test client (then `raise_server_exceptions=False`) turned it into a silent 500. FastAPI 0.165.1 has the same problem. A production image built that day would have been broken the same way.
+
+**Fixes.**
+- `app/main.py` disables FastAPI's native telemetry (`telemetry={"tracing": False, "metrics": False, "logs": False}`): the app does not use OpenTelemetry, so this code no longer runs on the request path whatever version is installed.
+- `backend/constraints.txt` locks every transitive dependency; CI, the Dockerfile and the local setup install with `-c constraints.txt`, and `scripts/check_backend_lock.py` plus `pip check` verify the environment in CI.
+- Diagnosability: the test `client` now re-raises exceptions that escape the app (the real traceback appears in pytest output); `setup_logging` no longer removes other handlers (pytest's, Uvicorn's), and `alembic/env.py` no longer replaces the root logger's handlers when migrations run in-process for the PostgreSQL test run. The catch-all handler logs the exception object with its traceback (tested).
+
+**Regression protection.** `tests/test_app_wiring.py` simulates "OpenTelemetry looks configured" (the 1.46.0 behaviour) and asserts the instrumentation stays off and that `/health`, a 422 and a 201 work end to end; without the fix it fails on both 1.45.3 and 1.46.0. A weekly CI job runs the suite with the latest unlocked dependencies, so the next upstream break shows up as a scheduled failure rather than a broken pull request.
+
+**Lesson.** Pinning direct dependencies is not enough; lock the whole graph, keep a separate early-warning job for upgrades, and make tests surface exceptions from every layer.

@@ -377,7 +377,7 @@ docker compose up -d db
 cd backend
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements.txt -c constraints.txt   # exact, locked versions
 cp .env.example .env             # points at the compose Postgres on localhost:5433
 alembic upgrade head
 uvicorn app.main:app --reload --port 8000
@@ -508,14 +508,16 @@ npm run build
 
 **End to end** against a running stack: `python scripts/smoke_test.py` (see [section 6](#6-getting-started-with-docker)).
 
-**CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml), on every push and pull request): backend tests on SQLite and on a `postgres:16` service; frontend lint, tests and build; then `docker compose build`, `docker compose up -d --wait`, the smoke test, logs on failure, and teardown.
+**CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml), on every push and pull request): installs the locked backend dependencies and verifies them (`scripts/check_backend_lock.py`, `pip check`); backend tests on SQLite and on a `postgres:16` service; frontend lint, tests and build; then `docker compose build`, `docker compose up -d --wait`, the smoke test, logs on failure, and teardown. A weekly (and on-demand) job also runs the backend tests with the **latest, unlocked** dependencies as an early warning for upstream breakage.
+
+**Dependencies are fully locked.** `backend/requirements.txt` lists the direct dependencies; `backend/constraints.txt` pins every transitive package to an exact version, and CI, the Docker image and the local setup install with `-c constraints.txt`. This was added after an unpinned transitive release (`opentelemetry-api` 1.46.0) broke every request; see the [incident write-up](docs/review-guide.md#11-incident-ci-failure-from-a-transitive-dependency).
 
 **What is covered** (counts from running the suites for this README):
 
 | Suite | Result | Highlights |
 | --- | --- | --- |
-| Backend, SQLite | **369 passed** | Every PBAC policy with allow **and** deny cases (78 authorization tests), the architecture guard (18), auth and error handling (41), projects (36), members (28), tasks (70), search/filter/sort/pagination (48), dashboard (7), models and constraints (10), UTC datetimes and N+1 query checks (7), production settings validation (24), database wait (2) |
-| Backend, PostgreSQL (Alembic schema) | **369 passed** | The same suite on the real database engine |
+| Backend, SQLite | **377 passed** | Every PBAC policy with allow **and** deny cases (78 authorization tests), the architecture guard (18), auth, error handling and logging (43), app wiring regression tests (6), projects (36), members (28), tasks (70), search/filter/sort/pagination (48), dashboard (7), models and constraints (10), UTC datetimes and N+1 query checks (7), production settings validation (24), database wait (2) |
+| Backend, PostgreSQL (Alembic schema) | **377 passed** | The same suite on the real database engine |
 | Frontend | **146 passed** (17 files) | Validators, API error mapping, 401 handling, route guards, login/register, dashboard, projects, project details (owner vs member controls, debounced search, URL state, stale responses), task details (permission-aware controls, every completion condition listed), My Tasks, shared task list, modal focus, error boundary |
 | Smoke test | **58 steps passed** | Run locally against nginx + backend + PostgreSQL, and in CI against the full Docker stack |
 | Postman collection (newman) | **23 requests, 42 assertions, 0 failures** | Against a backend on PostgreSQL |
@@ -583,9 +585,9 @@ npm run build
 │   │   ├── routers/              # auth, projects, project_members, project_tasks, tasks, dashboard
 │   │   ├── schemas/              # Pydantic request/response models (APIModel base, envelope)
 │   │   ├── services/             # auth, project, task, dashboard business logic
-│   │   ├── tests/                # pytest suite (369 tests)
+│   │   ├── tests/                # pytest suite (377 tests)
 │   │   └── main.py               # app factory: middleware, handlers, routers, /health
-│   ├── Dockerfile, entrypoint.sh, requirements.txt, alembic.ini, .env.example
+│   ├── Dockerfile, entrypoint.sh, requirements.txt, constraints.txt, alembic.ini, .env.example
 ├── frontend/
 │   ├── src/
 │   │   ├── components/           # ui/ kit, tasks/, projects/, routing/, ErrorBoundary, ...
@@ -598,7 +600,8 @@ npm run build
 │   │   └── utils/                # validators, errors, dates, permissions, ...
 │   ├── Dockerfile, nginx.conf, package.json, package-lock.json, .env.example
 ├── docs/                         # architecture, pbac, review guide, openapi.json, postman/, screenshots/
-├── scripts/                      # smoke_test.py, seed_demo_data.py, export_openapi.py, generate_postman.py
+├── scripts/                      # smoke_test.py, seed_demo_data.py, export_openapi.py, generate_postman.py,
+│                                 #   check_backend_lock.py
 ├── .github/workflows/ci.yml
 ├── docker-compose.yml, .env.example, CLAUDE.md
 ```

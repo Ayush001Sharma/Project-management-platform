@@ -226,7 +226,7 @@ See the ER diagram and table notes in the [README](../README.md#4-database-schem
 
 | Layer | Tooling | Runs where |
 | --- | --- | --- |
-| Backend unit + API tests (369) | pytest, FastAPI `TestClient` | locally on SQLite; CI on SQLite and PostgreSQL 16 (schema from Alembic) |
+| Backend unit + API tests (377) | pytest, FastAPI `TestClient` | locally on SQLite; CI on SQLite and PostgreSQL 16 (schema from Alembic) |
 | Frontend tests (146) | Vitest, React Testing Library, jsdom | locally and CI |
 | End-to-end smoke test (58 steps) | `scripts/smoke_test.py` (standard library) | against a running stack; CI runs it against `docker compose up --wait` |
 | API collection | Postman / newman | `docs/postman/` |
