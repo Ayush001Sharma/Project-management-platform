@@ -11,9 +11,10 @@ WORKDIR /app
 # Unprivileged user that runs the app.
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin appuser
 
-# Dependencies first, so this layer is cached until requirements.txt changes.
-COPY requirements.txt .
-RUN pip install -r requirements.txt
+# Dependencies first, so this layer is cached until requirements/constraints change.
+# constraints.txt locks every transitive package, so an upstream release cannot change the image.
+COPY requirements.txt constraints.txt ./
+RUN pip install -r requirements.txt -c constraints.txt
 
 # Only what the app needs at runtime (see .dockerignore: no tests, caches, venvs or .env).
 COPY --chown=appuser:appuser alembic.ini ./

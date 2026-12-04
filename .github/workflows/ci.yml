@@ -3,6 +3,10 @@ name: CI
 on:
   push:
   pull_request:
+  # Weekly early warning for upstream breakage (see the latest-deps job).
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -39,10 +43,17 @@ jobs:
         with:
           python-version: "3.13" # same as backend/Dockerfile
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/constraints.txt
 
-      - name: Install dependencies
-        run: pip install -r requirements.txt
+      - name: Install dependencies (exact versions from the lock)
+        run: pip install -r requirements.txt -c constraints.txt
+
+      - name: Check the environment matches the lock
+        run: |
+          python ../scripts/check_backend_lock.py
+          pip check
 
       - name: Tests on SQLite
         run: python -m pytest -q
@@ -50,6 +61,33 @@ jobs:
       - name: Tests on PostgreSQL (schema created by Alembic migrations)
         env:
           TEST_DATABASE_URL: postgresql+psycopg2://pmp_user:pmp_password@localhost:5432/pmp_test
+        run: python -m pytest -q
+
+  latest-deps:
+    # Early warning, not a gate: installs WITHOUT the lock so new upstream releases of
+    # transitive dependencies are tested before anyone relocks. Runs weekly and on demand.
+    name: Backend tests with the latest dependencies
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies (unlocked)
+        run: |
+          pip install -r requirements.txt
+          pip freeze
+
+      - name: Show drift from the lock (informational)
+        run: python ../scripts/check_backend_lock.py || true
+
+      - name: Tests on SQLite
         run: python -m pytest -q
 
   frontend:
