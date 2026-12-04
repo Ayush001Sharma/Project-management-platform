@@ -1,0 +1,13 @@
+# Installed and built inside the image; never copy local ones (they may be for another OS).
+node_modules
+dist
+coverage
+# Local environment files must not leak into the image.
+.env
+.env.*
+!.env.example
+# Editor/OS noise
+.vscode
+.idea
+*.log
+.DS_Store

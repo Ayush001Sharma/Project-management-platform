@@ -1,0 +1,17 @@
+# Allow-list: send only what the image needs to the build context.
+*
+!requirements.txt
+!constraints.txt
+!alembic.ini
+!alembic/
+!app/
+!entrypoint.sh
+
+# Never include tests, caches, local databases or secrets.
+app/tests/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/*.db
+**/*.sqlite3
+**/.env

@@ -1,0 +1,26 @@
+# Backend dependencies, pinned to the exact versions the test suite passes with
+# (Python 3.13, matching the python:3.13-slim image in backend/Dockerfile).
+# Only direct dependencies are listed; pip resolves their own dependencies.
+# Upgrade deliberately: bump a version, run the full test suite, commit.
+
+# Web framework and server
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+python-multipart==0.0.34
+
+# Database and migrations
+SQLAlchemy==2.1.9
+alembic==1.20.1
+psycopg2-binary==2.9.13
+
+# Validation and settings
+pydantic[email]==2.14.4
+pydantic-settings==2.16.3
+
+# Security: JWT and password hashing
+python-jose[cryptography]==3.5.0
+bcrypt==5.1.0
+
+# Testing (also used in CI)
+pytest==9.2.0
+httpx==0.29.0
